@@ -1,0 +1,830 @@
+/* Portado de prototipo/acervos.html y prototipo/detalle-acervo.html */
+
+/* ---------- Índice ---------- */
+.barra {
+  position: sticky;
+  top: 64px;
+  z-index: 30;
+  background: var(--papel);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 30px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.buscar {
+  position: relative;
+  min-width: 260px;
+  flex: 1;
+  max-width: 420px;
+}
+
+.buscar span {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gris);
+}
+
+.buscar input {
+  width: 100%;
+  border: 1px solid var(--linea);
+  border-radius: 30px;
+  padding: 12px 16px 12px 40px;
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+.buscar input:focus {
+  border-color: var(--oro);
+}
+
+.conteo {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--gris);
+}
+
+.conteo b {
+  color: var(--tinta);
+}
+
+.vacio {
+  color: var(--gris);
+  padding: 40px 0 120px;
+}
+
+.museos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 22px;
+  margin-bottom: 80px;
+}
+
+.tarjeta {
+  position: relative;
+  display: block;
+  height: 400px;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: rgb(var(--card-rgb));
+  transition:
+    box-shadow 0.5s,
+    transform 0.5s var(--ease);
+}
+
+.tarjeta:hover {
+  transform: translateY(-8px) scale(1.015);
+  box-shadow: 0 28px 54px -20px rgba(var(--card-rgb), 0.55);
+}
+
+.tarjeta:focus-visible {
+  outline: 2px solid var(--guinda);
+  outline-offset: 3px;
+}
+
+.tarjeta img {
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+
+.tarjeta:hover img {
+  transform: scale(1.08);
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgba(10, 14, 13, 0.94) 0%,
+    rgba(var(--card-rgb), 0.55) 45%,
+    rgba(var(--card-rgb), 0) 78%
+  );
+}
+
+.cuerpo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: flex-end;
+  padding: 26px;
+}
+
+.num {
+  font-family: var(--display);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+
+.titulo {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(20px, 2.1vw, 26px);
+  margin-bottom: 8px;
+  line-height: 1.1;
+}
+
+.desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.82);
+  margin-bottom: 22px;
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: rgba(var(--card-rgb), 0.22);
+  border: 1px solid rgba(var(--card-rgb), 0.4);
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+
+.cta i {
+  font-style: normal;
+  transition: transform 0.3s;
+}
+
+.tarjeta:hover .cta {
+  background: rgba(var(--card-rgb), 0.42);
+  border-color: rgba(var(--card-rgb), 0.65);
+}
+
+.tarjeta:hover .cta i {
+  transform: translateX(4px);
+}
+
+/* Celular: lista compacta. Las 21 tarjetas de 400 px sumaban ~10,000 px de scroll; cada
+   museo va en un renglón con su foto a la izquierda, nombre, zona y obras, y una flecha. */
+@media (max-width: 640px) {
+  .museos {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 56px;
+  }
+
+  .tarjeta {
+    height: auto;
+    min-height: 96px;
+    border-radius: 14px;
+    background: var(--papel-2);
+    color: var(--tinta);
+    border: 1px solid var(--linea);
+  }
+
+  /* Color del museo detrás de la foto (o en su lugar, si no tiene). */
+  .tarjeta::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 96px;
+    background: rgb(var(--card-rgb));
+  }
+
+  .tarjeta img {
+    width: 96px !important;
+    right: auto !important;
+  }
+
+  .tarjeta:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .tarjeta:hover img {
+    transform: none;
+  }
+
+  .velo,
+  .num {
+    display: none;
+  }
+
+  .cuerpo {
+    justify-content: center;
+    min-height: 96px;
+    padding: 12px 44px 12px 112px;
+  }
+
+  .titulo {
+    font-size: 17px;
+    margin-bottom: 4px;
+  }
+
+  .desc {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--gris);
+    margin-bottom: 0;
+  }
+
+  .cta {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0;
+    background: none;
+    border: none;
+    backdrop-filter: none;
+    color: var(--guinda);
+    font-size: 18px;
+  }
+
+  .cta span {
+    display: none;
+  }
+}
+
+/* ---------- Detalle ---------- */
+.migas {
+  font-size: 12px;
+  color: var(--gris);
+  letter-spacing: 0.04em;
+  margin: 28px 0 14px;
+}
+
+.migas a:hover {
+  color: var(--guinda);
+}
+
+.migas b {
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--guinda);
+  margin-bottom: 18px;
+  transition: gap 0.25s var(--ease);
+}
+
+.volver:hover {
+  gap: 12px;
+}
+
+.mhero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 44px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.mheroVisual {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 340px;
+}
+
+.mheroVisual img {
+  object-fit: cover;
+}
+
+.siglas {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--arena);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 3px;
+}
+
+.info h1 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  margin-top: 8px;
+}
+
+.semblanza {
+  font-size: 15px;
+  margin: 18px 0;
+}
+
+.semblanza p + p {
+  margin-top: 12px;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 22px 0;
+}
+
+.cifras b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 30px;
+  color: var(--guinda);
+  line-height: 1;
+}
+
+.cifras span {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gris);
+}
+
+.visita {
+  border-top: 1px solid var(--linea);
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  font-size: 13px;
+}
+
+.visita .k {
+  color: var(--gris);
+  margin-right: 6px;
+}
+
+
+.seccion {
+  padding: 56px 0;
+}
+
+.secH {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.secH h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(26px, 3.4vw, 40px);
+  letter-spacing: -0.01em;
+}
+
+.secH a {
+  color: var(--guinda);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+
+/* Búsqueda y filtros dentro del acervo (INBAL-303). */
+.filtrosAcervo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+  margin-bottom: 26px;
+  padding: 18px 20px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--papel);
+}
+
+.filtroCampo,
+.filtroAnios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filtroCampo {
+  flex: 1 1 200px;
+}
+
+.filtroCampo > label,
+.filtroAnios legend {
+  padding: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gris);
+}
+
+.filtroCampo input,
+.filtroCampo select,
+.rangoAcervo input,
+.rangoAcervo button {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #fff;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--tinta);
+}
+
+.filtroAnios {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtroAnios legend {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+/* Rango de años con campos numéricos (INBAL-341). */
+.rangoAcervo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--gris);
+}
+
+.rangoAcervo input {
+  width: 110px;
+}
+
+.rangoAcervo button {
+  width: auto;
+  cursor: pointer;
+}
+
+.rangoAcervo button:hover,
+.rangoAcervo button:focus-visible {
+  border-color: var(--guinda);
+}
+
+.rangoMensaje {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--gris);
+}
+
+.rangoMensaje:empty {
+  display: none;
+}
+
+.filtroPie {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1 1 100%;
+}
+
+.filtroPie p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--gris);
+}
+
+.filtroPie p[data-pendiente='true'] {
+  opacity: 0.5;
+}
+
+.filtroPie b {
+  color: var(--tinta);
+}
+
+.filtroPie button {
+  border: 1px solid var(--linea);
+  border-radius: 30px;
+  background: none;
+  padding: 9px 16px;
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.filtroPie button:hover {
+  border-color: var(--guinda);
+  color: var(--guinda);
+}
+
+@media (pointer: coarse) {
+  .filtroCampo input,
+  .filtroCampo select,
+  .rangoAcervo input,
+  .rangoAcervo button,
+  .filtroPie button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+.sinObras {
+  padding: 40px;
+  border: 1px dashed var(--linea);
+  border-radius: 14px;
+  color: var(--gris);
+  text-align: center;
+}
+
+.banda {
+  background: var(--guinda-900);
+  color: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+}
+
+.bandaTexto {
+  padding: 52px 48px;
+}
+
+.bandaTexto :global(.lbl) {
+  color: var(--arena);
+}
+
+.bandaTexto h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.06;
+  margin: 14px 0 16px;
+}
+
+.bandaTexto p {
+  font-size: 15px;
+  max-width: 44ch;
+}
+
+.bandaCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  background: var(--arena);
+  color: var(--guinda-900);
+  padding: 14px 24px;
+  border-radius: 40px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: 0.35s var(--ease);
+}
+
+.bandaCta:hover {
+  background: #fff;
+  transform: translateY(-2px);
+}
+
+.bandaVisual {
+  position: relative;
+  min-height: 300px;
+  background: rgb(var(--card-rgb));
+}
+
+.bandaVisual img {
+  object-fit: cover;
+}
+
+.bandaMeta {
+  position: absolute;
+  left: 22px;
+  bottom: 20px;
+  z-index: 1;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--arena);
+}
+
+.bandaEstado {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 12px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 40px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.extras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.extra {
+  position: relative;
+  height: 260px;
+  border-radius: 16px;
+  overflow: hidden;
+  color: #fff;
+  background: rgb(var(--card-rgb));
+}
+
+a.extra {
+  display: block;
+  text-decoration: none;
+  transition: transform 0.3s var(--ease);
+}
+
+a.extra:hover {
+  transform: translateY(-3px);
+}
+
+a.extra:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 3px;
+}
+
+.extraCta {
+  margin-top: 10px;
+  font-size: 12px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff !important;
+}
+
+/* Páginas de "Obra comentada del mes" y "Colección fundacional" (INBAL-311). */
+.bloqueCabeza {
+  max-width: 760px;
+  margin: 8px 0 32px;
+}
+
+.bloqueCabeza h1 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.08;
+  margin: 6px 0 14px;
+}
+
+.bloqueCabeza p {
+  font-size: 16px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.obraMes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  margin-bottom: 56px;
+}
+
+.obraMesImagen {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--papel-2);
+}
+
+.obraMesImagen img {
+  object-fit: contain;
+}
+
+.obraMes h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(24px, 3vw, 34px);
+  margin-bottom: 6px;
+}
+
+.obraMesAutor {
+  font-style: italic;
+  color: var(--verde, var(--guinda));
+  margin-bottom: 18px;
+}
+
+.obraMesComentario {
+  font-size: 16px;
+  line-height: 1.75;
+  white-space: pre-line;
+  margin-bottom: 24px;
+}
+
+.obraMesLiga {
+  display: inline-flex;
+  padding: 12px 22px;
+  border-radius: 40px;
+  background: var(--guinda);
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+}
+
+.obraMesLiga:hover {
+  background: var(--guinda-900);
+}
+
+@media (max-width: 860px) {
+  .obraMes {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+.extra img {
+  object-fit: cover;
+}
+
+.extraCuerpo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 24px;
+  background: linear-gradient(
+    to top,
+    rgba(10, 14, 13, 0.9) 0%,
+    rgba(var(--card-rgb), 0.35) 55%,
+    rgba(var(--card-rgb), 0) 85%
+  );
+}
+
+.extraCuerpo b {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 22px;
+}
+
+.extraCuerpo span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+@media (max-width: 860px) {
+  .mhero {
+    grid-template-columns: 1fr;
+  }
+  .mheroVisual {
+    min-height: 240px;
+  }
+  .banda {
+    grid-template-columns: 1fr;
+  }
+  .bandaVisual {
+    min-height: 200px;
+  }
+  .bandaTexto {
+    padding: 36px 28px;
+  }
+  .extras {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Pantallas táctiles: área de toque de 44 px sin mover el acomodo. */
+@media (pointer: coarse) {
+  .migas a,
+  .volver,
+  .secH a {
+    display: inline-block;
+    padding: 12px 6px;
+    margin: -12px -6px;
+  }
+}

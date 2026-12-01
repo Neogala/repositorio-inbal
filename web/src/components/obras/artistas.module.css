@@ -1,0 +1,111 @@
+/* Índice alfabético de artistas (/artistas) */
+
+.letras {
+  position: sticky;
+  top: 64px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 18px 0 14px;
+  background: var(--papel);
+  border-bottom: 1px solid var(--linea);
+}
+
+.letras a,
+.letras span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.letras a {
+  color: var(--guinda);
+}
+
+.letras a:hover,
+.letras a:focus-visible {
+  background: var(--guinda);
+  color: #fff;
+}
+
+.letras span {
+  color: var(--linea);
+}
+
+.grupo {
+  scroll-margin-top: 130px;
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 24px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.grupo h2 {
+  font-family: var(--display);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--guinda);
+}
+
+.grupo ul {
+  list-style: none;
+  columns: 3 260px;
+  column-gap: 32px;
+}
+
+.grupo li {
+  break-inside: avoid;
+}
+
+.grupo li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 15px;
+  color: var(--tinta);
+  border-bottom: 1px dotted var(--linea);
+}
+
+.grupo li a:hover {
+  color: var(--guinda);
+}
+
+.grupo li span {
+  color: var(--gris);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  /* Una sola línea que se desliza: fija arriba, no debe tapar la lista. */
+  .letras {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 12px 0 10px;
+  }
+
+  .letras span {
+    display: none;
+  }
+
+  .grupo {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 24px 0;
+  }
+
+  .grupo h2 {
+    font-size: 34px;
+  }
+}

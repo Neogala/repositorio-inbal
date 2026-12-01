@@ -1,7 +1,7 @@
 .footer {
   background: var(--guinda-900);
   color: #fff;
-  padding: 70px 0 34px;
+  padding: 70px 0 calc(34px + env(safe-area-inset-bottom));
   margin-top: 40px;
 }
 
@@ -51,7 +51,7 @@
   margin-top: 16px;
 }
 
-.col h5 {
+.col h2 {
   font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -71,6 +71,18 @@
   opacity: 0.75;
 }
 
+.pendiente {
+  display: block;
+  font-size: 14px;
+  padding: 5px 0;
+  opacity: 0.7; /* 0.55 no llegaba a 4.5:1 sobre el verde del pie */
+}
+
+/* El title no se ve con el dedo: en celular la etiqueta dice que aún no existe. */
+.pendiente small {
+  display: none;
+}
+
 .bottom {
   border-top: 1px solid rgba(255, 255, 255, 0.15);
   margin-top: 48px;
@@ -83,8 +95,93 @@
   font-size: 12px;
 }
 
+.arriba {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  transition: opacity 0.25s;
+}
+
+.arriba:hover {
+  opacity: 0.75;
+}
+
+.arriba i {
+  font-style: normal;
+}
+
 @media (max-width: 900px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Celular: las dos listas lado a lado, enlaces de 44 px de alto para el dedo, etiqueta de
+   "Próximamente" visible y "Volver arriba" como botón. */
+@media (max-width: 640px) {
+  .footer {
+    padding-top: 48px;
+    margin-top: 24px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px 20px;
+  }
+
+  .grid > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tag {
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: none;
+    opacity: 0.85;
+  }
+
+  .col h2 {
+    margin-bottom: 4px;
+    opacity: 0.7;
+  }
+
+  .col a,
+  .pendiente {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 0;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .pendiente small {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .bottom {
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 36px;
+    font-size: 12px;
+    line-height: 1.55;
+    opacity: 0.85;
+  }
+
+  .arriba {
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
   }
 }

@@ -148,6 +148,21 @@
   display: block;
 }
 
+/* Esqueleto de la portada: sobre el verde oscuro, el crema general saltaba a la vista.
+   Mismo brillo, con un tono de la propia portada y un filo dorado. */
+.frente img:not([data-cargada]) {
+  background:
+    linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0) 35%,
+        rgba(255, 255, 255, 0.14) 50%,
+        rgba(255, 255, 255, 0) 65%
+      )
+      140% 0 / 250% 100% no-repeat,
+    linear-gradient(165deg, #2f5f51, #173a31);
+  box-shadow: inset 0 0 0 1px rgba(230, 209, 148, 0.2);
+}
+
 .frente::after {
   content: '';
   position: absolute;
@@ -379,14 +394,19 @@
   overflow: hidden;
   isolation: isolate;
   color: #fff;
+  /* Fondo si la imagen no se puede mostrar (INBAL: imagen privada o borrada). */
+  background: rgb(var(--card-rgb));
   transition:
     transform 0.5s var(--ease),
     box-shadow 0.5s;
 }
 
-a.acceso:hover {
-  transform: translateY(-8px) scale(1.015);
-  box-shadow: 0 28px 54px -20px rgba(var(--card-rgb), 0.55);
+/* Solo con mouse: en celular el :hover se queda pegado al tocar y movía la tarjeta. */
+@media (hover: hover) {
+  a.acceso:hover {
+    transform: translateY(-8px) scale(1.015);
+    box-shadow: 0 28px 54px -20px rgba(var(--card-rgb), 0.55);
+  }
 }
 
 a.acceso:focus-visible {
@@ -904,7 +924,7 @@ a.acceso:hover .accesoCta i {
 /* ================= Responsivo ================= */
 @media (max-width: 1100px) {
   .accesos {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .acceso {
     height: 360px;
@@ -921,7 +941,7 @@ a.acceso:hover .accesoCta i {
     font-size: clamp(18px, 9.45vw, 39.6px);
   }
   .banda {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .bandaVisual {
     min-height: 220px;
@@ -930,20 +950,20 @@ a.acceso:hover .accesoCta i {
     padding: 40px 28px;
   }
   .recursos {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cifras {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .accesos {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .acceso {
     height: 340px;
   }
   .gridArte {
     gap: 16px;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .gridArte > * {
     grid-column: span 1 !important;
@@ -1022,7 +1042,7 @@ a.acceso:hover .accesoCta i {
     bottom: calc(40px + env(safe-area-inset-bottom));
     z-index: 7;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     opacity: 0;
     transform: translateY(12px);
@@ -1090,6 +1110,10 @@ a.acceso:hover .accesoCta i {
     margin-inline: calc(-1 * var(--pad-x));
     padding: 0 var(--pad-x) 4px;
     overflow-x: auto;
+    /* Con overflow-x: auto el eje vertical también queda en auto; explícito en hidden para
+       que un gesto vertical sobre el carrusel siga moviendo la página. */
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--pad-x);
     scrollbar-width: none;
@@ -1216,5 +1240,14 @@ a.acceso:hover .accesoCta i {
   .acervoDestacado:focus-visible {
     outline: 2px solid var(--guinda);
     outline-offset: 3px;
+  }
+}
+
+/* Pantallas táctiles: "Ver galería completa" con área de toque de 44 px. */
+@media (pointer: coarse) {
+  .destacadasCabeza a {
+    display: inline-block;
+    padding: 12px 0;
+    margin: -12px 0;
   }
 }

@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import type { MUSEOS, PERIODOS, TIPOS } from '../../collections/Obras'
 import type { Medidas } from '../medidas'
+import { normalizarPagoEspecie, validarPagoEspecie } from '../pago-especie'
 
 export { textoMedidas, type Medidas } from '../medidas'
 
@@ -35,12 +36,19 @@ export const COLUMNAS = {
   observaciones: 'Observaciones',
 } as const
 
+// Columnas que pueden venir o no (INBAL-330). Si faltan, la obra conserva su dato.
+export const COLUMNAS_OPCIONALES = {
+  pagoEspecie: 'No. de Pago en Especie',
+} as const
+
 const texto = z.preprocess(limpiar, z.string())
 
 export const FilaSigropam = z.object({
+  // Vacío solo en obras de Pago en Especie sin No. SIGROPAM (INBAL-330): lo revisa
+  // normalizarFila, que exige entonces el No. de Pago en Especie.
   sigropam: z.preprocess(
     (v) => limpiar(v).replace(/\.0$/, ''),
-    z.string().regex(/^\d+$/, 'El No. SIGROPAM debe ser un número'),
+    z.string().regex(/^\d*$/, 'El No. SIGROPAM debe ser un número'),
   ),
   titulo: texto.pipe(z.string().min(1, 'Falta el título')),
   autor: texto.pipe(z.string().min(1, 'Falta el autor')),
@@ -51,6 +59,11 @@ export const FilaSigropam = z.object({
   disciplina: texto,
   acervo: texto.pipe(z.string().min(1, 'Falta el acervo')),
   observaciones: texto,
+  // Opcional: vacío no cambia nada. Texto tal cual, para conservar los ceros.
+  pagoEspecie: z.preprocess(normalizarPagoEspecie, z.string().nullable()).superRefine((v, ctx) => {
+    const r = validarPagoEspecie(v)
+    if (r !== true) ctx.addIssue({ code: 'custom', message: r })
+  }),
 })
 export type FilaSigropam = z.infer<typeof FilaSigropam>
 
@@ -164,6 +177,19 @@ export function leerFecha(
     }
   }
 
+  // Fecha completa al revés, como la escribe la base final: "1913-11-08" -> "08/11/1913".
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (iso) {
+    const n = Number(iso[1])
+    return {
+      texto: `${iso[3]}/${iso[2]}/${iso[1]}`,
+      anioInicio: n,
+      anioFin: n,
+      aproximada: false,
+      siglo: null,
+    }
+  }
+
   // Fecha completa: "21/11/1943", "01-10-1952", "JUL/1939", "JULIO DE 1906", "17 JULIO DE 1905".
   const anio = t.match(/(?:^|\D)(\d{4})$/)
   if (anio && (/^[\d/\-\s]+$/.test(t) || MESES.test(t.replace(/^\d{1,2}\s+(DE\s+)?/, '')))) {
@@ -263,33 +289,38 @@ export function tipoDeDisciplina(v: string, tecnica = ''): Tipo | null {
 // ---------- Acervo ----------
 
 // Acervo del Excel -> clave del catálogo y slug de su página en /acervos.
+// INBAL-319: solo los 18 acervos definitivos; los demás (Cabañas, Gómez Palacio, Casa
+// Diego Rivera de Guanajuato, Aguascalientes, Arquitectura, Plástica Mexicana, José Luis
+// Cuevas) ya no se reconocen. La Gerencia va antes que el Museo del Palacio de Bellas Artes.
 const ACERVOS: [RegExp, Clave, string][] = [
   [/MUSEO NACIONAL DE ARTE$/, 'MUNAL', 'munal'],
-  [/MUSEO (DE )?ARTE MODERNO DE GOMEZ PALACIO/, 'MAMGP', 'mam-gomez-palacio'],
   [/MUSEO DE ARTE MODERNO$/, 'MAM', 'mam'],
   [/ESTAMPA/, 'MUNAE', 'munae'],
   [/SAN CARLOS/, 'MNSC', 'san-carlos'],
+  [/GERENCIA DEL PALACIO DE BELLAS ARTES/, 'GPBA', 'gerencia-bellas-artes'],
   [/PALACIO DE BELLAS ARTES/, 'MPBA', 'bellas-artes'],
-  [/ARQUITECTURA/, 'MNARQ', 'arquitectura'],
   [/MURAL DIEGO RIVERA/, 'MMDR', 'mural-diego-rivera'],
   [/SIQUEIROS/, 'SAPS', 'saps'],
   [/TAMAYO/, 'MTAC', 'tamayo'],
   [/CASA ESTUDIO DIEGO RIVERA/, 'MCEDRFK', 'casa-estudio'],
-  [/PLASTICA MEXICANA/, 'SPM', 'plastica-mexicana'],
   [/CARRILLO GIL/, 'MACG', 'carrillo-gil'],
   [/CIUDAD JUAREZ/, 'MACJ', 'ciudad-juarez'],
   [/CAPILLA ALFONSINA/, 'CAPILLA', 'capilla-alfonsina'],
   [/CENTRO NACIONAL DE CONSERVACION|CENCROPAM/, 'CENCROPAM', 'cencropam'],
-  [/CABA[NÑ]AS/, 'ICC', 'cabanas'],
   [/ARTES GRAFICAS DE OAXACA/, 'IAGO', 'iago'],
-  [/CASA DIEGO RIVERA/, 'MCDR', 'casa-diego-rivera-gto'],
-  [/CIUDAD DE AGUASCALIENTES/, 'MCA', 'ciudad-aguascalientes'],
-  [/JOSE LUIS CUEVAS/, 'MJLC', 'jose-luis-cuevas'],
+  [/EX ?TERESA/, 'EXTERESA', 'ex-teresa'],
+  [/LABORATORIO ARTE ALAMEDA/, 'LAA', 'laboratorio-arte-alameda'],
+  [/ESMERALDA|ESCUELA NACIONAL DE PINTURA/, 'ENPEG', 'la-esmeralda'],
 ]
 
 export function leerAcervo(v: string): { clave: Clave; slug: string } | 'baja' | null {
   const t = clave(v).replace(/^INBA\//, '')
   if (/BAJA DEL ACERVO/.test(t)) return 'baja'
+  // También la clave sola ("MUNAL") o el nombre del panel con su clave entre paréntesis
+  // ("Museo de Arte Moderno (MAM)"), como vienen en la plantilla de carga.
+  const sigla = /^[A-Z]+$/.test(t) ? t : t.match(/\(([A-Z]+)\)$/)?.[1]
+  const porClave = sigla ? ACERVOS.find(([, c]) => c === sigla) : undefined
+  if (porClave) return { clave: porClave[1], slug: porClave[2] }
   const a = ACERVOS.find(([re]) => re.test(t))
   return a ? { clave: a[1], slug: a[2] } : null
 }
@@ -311,10 +342,14 @@ export function periodoDe(fecha: Fecha, vida?: { nacimiento: number | null }): P
   return 'Arte Contemporáneo'
 }
 
-// En México el derecho patrimonial dura la vida del autor más 100 años. Lo demás
-// queda restringido hasta que el INBAL confirme sus autorizaciones.
-export function derechosPorAutor(muerte: number | null, hoy = new Date()): 'libre' | 'restringida' {
-  return muerte != null && muerte + 100 < hoy.getFullYear() ? 'libre' : 'restringida'
+// En México el derecho patrimonial dura la vida del autor más 100 años. Lo que ya
+// pasó ese plazo queda por confirmar (ya no hay estado "Libre", INBAL-293); lo demás,
+// restringido hasta que el INBAL confirme sus autorizaciones.
+export function derechosPorAutor(
+  muerte: number | null,
+  hoy = new Date(),
+): 'por-confirmar' | 'restringida' {
+  return muerte != null && muerte + 100 < hoy.getFullYear() ? 'por-confirmar' : 'restringida'
 }
 
 // ---------- Fila completa ----------
@@ -322,7 +357,11 @@ export function derechosPorAutor(muerte: number | null, hoy = new Date()): 'libr
 export type Problema = { campo: string; mensaje: string }
 
 export type ObraImportada = {
-  sigropam: string
+  // null en una obra de Pago en Especie sin No. SIGROPAM (INBAL-330).
+  sigropam: string | null
+  sinSigropam: boolean
+  // Lo que identifica la fila: el No. SIGROPAM o, si no hay, el No. de Pago en Especie.
+  clave: string
   titulo: string
   autor: string
   autorMuerte: number | null
@@ -338,9 +377,10 @@ export type ObraImportada = {
   profundidadCm: number | null
   museo: Clave
   acervoSlug: string
-  derechos: 'libre' | 'restringida'
+  derechos: 'por-confirmar' | 'restringida'
   localizacion: string
   observaciones: string
+  pagoEspecie: string | null
   original: {
     autor: string
     fecha: string
@@ -351,30 +391,41 @@ export type ObraImportada = {
   }
 }
 
+// En los resultados con error o descartados, `sigropam` es lo que identifica la fila: su
+// No. SIGROPAM o, si no trae, su No. de Pago en Especie.
 export type Resultado =
   | { estado: 'ok'; obra: ObraImportada; avisos: Problema[] }
   | { estado: 'error'; sigropam: string; errores: Problema[] }
   | { estado: 'descartada'; sigropam: string; motivo: string }
 
+export const MENSAJE_SIN_IDENTIFICADOR =
+  'Falta el No. SIGROPAM. Si la obra es de Pago en Especie y no tiene No. SIGROPAM, deja esta celda vacía y escribe su No. de Pago en Especie (PE-00125).'
+
 export function normalizarFila(cruda: Record<string, unknown>, hoy = new Date()): Resultado {
   const p = FilaSigropam.safeParse(cruda)
-  if (!p.success) {
-    return {
-      estado: 'error',
-      sigropam: limpiar(cruda.sigropam),
-      errores: p.error.issues.map((i) => ({ campo: String(i.path[0] ?? ''), mensaje: i.message })),
-    }
+  const sigropamCrudo = limpiar(cruda.sigropam).replace(/\.0$/, '')
+  const claveCruda = sigropamCrudo || normalizarPagoEspecie(cruda.pagoEspecie) || ''
+  // Sin ninguno de los dos números no hay cómo reconocer la obra (INBAL-330).
+  const sinIdentificador = !sigropamCrudo && !normalizarPagoEspecie(cruda.pagoEspecie)
+  if (!p.success || sinIdentificador) {
+    const errores = (p.success ? [] : p.error.issues).map((i) => ({
+      campo: String(i.path[0] ?? ''),
+      mensaje: i.message,
+    }))
+    if (sinIdentificador) errores.unshift({ campo: 'sigropam', mensaje: MENSAJE_SIN_IDENTIFICADOR })
+    return { estado: 'error', sigropam: claveCruda, errores }
   }
   const f = p.data
   const avisos: Problema[] = []
+  const clave = f.sigropam || f.pagoEspecie!
 
   const acervo = leerAcervo(f.acervo)
   if (acervo === 'baja')
-    return { estado: 'descartada', sigropam: f.sigropam, motivo: 'Baja del acervo INBAL' }
+    return { estado: 'descartada', sigropam: clave, motivo: 'Baja del acervo INBAL' }
   if (!acervo) {
     return {
       estado: 'error',
-      sigropam: f.sigropam,
+      sigropam: clave,
       errores: [{ campo: 'acervo', mensaje: `Acervo desconocido: "${f.acervo}"` }],
     }
   }
@@ -406,7 +457,9 @@ export function normalizarFila(cruda: Record<string, unknown>, hoy = new Date())
     estado: 'ok',
     avisos,
     obra: {
-      sigropam: f.sigropam,
+      sigropam: f.sigropam || null,
+      sinSigropam: !f.sigropam,
+      clave,
       titulo: f.titulo,
       autor: autor.nombre,
       autorMuerte: autor.muerte,
@@ -425,6 +478,7 @@ export function normalizarFila(cruda: Record<string, unknown>, hoy = new Date())
       derechos: derechosPorAutor(autor.muerte, hoy),
       localizacion: f.localizacion,
       observaciones: f.observaciones,
+      pagoEspecie: f.pagoEspecie,
       original: {
         autor: f.autor,
         fecha: f.fecha,

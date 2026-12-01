@@ -6,24 +6,35 @@
 import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { preload } from 'react-dom'
 
+import { Difuminado } from '@/components/Difuminado'
 import { useTemporizador } from '@/components/useTemporizador'
+import type { TextosSitio } from '@/lib/textos-sitio'
 import styles from './home.module.css'
 
 // El fondo es CSS (cambia con la animación), así que no usa <Image>; getImageProps
 // lo pasa por el optimizador de Next (WebP y tamaño justo) con 1x y 2x.
+function srcSetFondo(src: string): string {
+  return getImageProps({ alt: '', src, width: 1400, height: 900, quality: 75 }).props.srcSet ?? ''
+}
+
 function fondoOptimizado(src: string): string {
-  const {
-    props: { srcSet },
-  } = getImageProps({ alt: '', src, width: 1400, height: 900, quality: 75 })
-  const opciones = (srcSet ?? '').split(', ').map((s) => {
+  const opciones = srcSetFondo(src).split(', ').filter(Boolean).map((s) => {
     const [url, densidad] = s.split(' ')
     return `url("${url}") ${densidad}`
   })
   return opciones.length ? `image-set(${opciones.join(', ')})` : `url('${src}')`
 }
 
-export type ObraHero = { id: string; alt: string; src: string }
+// `src` es el tamaño de ficha (fondo); `mini`, el de 480 px para las tarjetas.
+export type ObraHero = {
+  id: string
+  alt: string
+  src: string
+  mini?: string
+  vistaPrevia?: string | null
+}
 
 type Fase = 'dispersa' | 'linea' | 'circulo'
 
@@ -34,7 +45,15 @@ function lerp(a: number, b: number, t: number) {
   return a * (1 - t) + b * t
 }
 
-export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: string }) {
+export function HeroMorph({
+  obras,
+  inicial,
+  textos,
+}: {
+  obras: ObraHero[]
+  inicial: string
+  textos: TextosSitio
+}) {
   const seccion = useRef<HTMLElement>(null)
   const tarjetas = useRef<(HTMLDivElement | null)[]>([])
   // Posiciones aleatorias iniciales; se calculan al montar (no en el render).
@@ -56,8 +75,15 @@ export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: stri
     const { width: w, height: h } = el.getBoundingClientRect()
     const movil = w < 768
     const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const morph = reducir ? 1 : Math.min(Math.max(window.scrollY / 520, 0), 1)
-    setArcoVisible(morph > 0.75)
+    // En pantallas táctiles el arco no sigue al dedo: iOS desplaza la página aparte y las
+    // tarjetas siempre iban atrasadas. Se abre de una vez al empezar el scroll y la
+    // transición de 0.7 s de cada tarjeta lo anima sola.
+    const tactil = window.matchMedia('(hover: none)').matches
+    const avance = Math.min(Math.max(window.scrollY / 520, 0), 1)
+    const morph = reducir ? 1 : tactil ? (avance > 0.1 ? 1 : 0) : avance
+    // El texto del arco sale con el scroll real; con el arco abierto de una vez quedaba
+    // encimado en el encabezado.
+    setArcoVisible((tactil && !reducir ? avance : morph) > 0.75)
     setIntroOculta(reducir || morph > 0.25)
 
     const total = obras.length
@@ -160,26 +186,19 @@ export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: stri
       elegir(inicial)
     } else {
       render()
-      // En celular la intro va más rápido: con 2 s de pantalla casi vacía mucha
-      // gente se va antes de ver la portada.
-      const movil = window.matchMedia('(max-width: 767px)').matches
+      // Intro corta (INBAL-55): la portada queda lista en 1 s, en celular y en
+      // computadora; con 2 s de pantalla casi vacía mucha gente se va antes.
       timers.push(
-        setTimeout(
-          () => {
-            fase.current = 'linea'
-            render()
-          },
-          movil ? 150 : 500,
-        ),
-        setTimeout(
-          () => {
-            fase.current = 'circulo'
-            render()
-            setIntroLista(true)
-            elegir(inicial)
-          },
-          movil ? 1000 : 2200,
-        ),
+        setTimeout(() => {
+          fase.current = 'linea'
+          render()
+        }, 150),
+        setTimeout(() => {
+          fase.current = 'circulo'
+          render()
+          setIntroLista(true)
+          elegir(inicial)
+        }, 1000),
       )
     }
     // Un solo cálculo por cuadro de animación aunque lleguen varios eventos de scroll.
@@ -203,6 +222,17 @@ export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: stri
     }
   }, [render, elegir, inicial, obras])
 
+  // El fondo inicial se pide desde el HTML para que baje durante la intro y no después.
+  const srcInicial = obras.find((o) => o.id === inicial)?.src
+  if (srcInicial) {
+    const srcSet = srcSetFondo(srcInicial)
+    preload(srcSet ? srcSet.split(' ')[0] : srcInicial, {
+      as: 'image',
+      imageSrcSet: srcSet || undefined,
+      fetchPriority: 'high',
+    })
+  }
+
   const urlFondo = fondo ? obras.find((o) => o.id === fondo)?.src : null
   const fondoCss = urlFondo ? fondoOptimizado(urlFondo) : null
 
@@ -210,6 +240,7 @@ export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: stri
     <section
       ref={seccion}
       className={styles.hero}
+      data-portada
       onMouseMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect()
         mouseX.current = ((e.clientX - r.left) / r.width) * 2 * 60 - 60
@@ -235,25 +266,25 @@ export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: stri
         data-lista={introLista}
         data-oculta={introOculta}
       >
-        <span className={styles.kick}>Instituto Nacional de Bellas Artes y Literatura</span>
+        <span className={styles.kick}>{textos.portadaCeja}</span>
         <h1 className={styles.mega}>
           <span className={styles.ln}>
-            <span>Patrimonio</span>
+            <span>{textos.portadaLinea1}</span>
           </span>
           <span className={styles.ln}>
             <span>
-              <em>artístico</em>
+              <em>{textos.portadaLinea2}</em>
             </span>
           </span>
           <span className={styles.ln}>
-            <span>de México</span>
+            <span>{textos.portadaLinea3}</span>
           </span>
         </h1>
       </div>
 
       <div className={`${styles.texto} ${styles.arco}`} data-visible={arcoVisible}>
-        <h2>Patrimonio en movimiento</h2>
-        <p>Miles de obras de la red de museos del INBAL, catalogadas y abiertas al mundo entero.</p>
+        <h2>{textos.portadaFraseTitulo}</h2>
+        <p>{textos.portadaFraseTexto}</p>
       </div>
 
       <div className={styles.escenario}>
@@ -278,7 +309,16 @@ export function HeroMorph({ obras, inicial }: { obras: ObraHero[]; inicial: stri
               tabIndex={-1}
             >
               <span className={styles.frente}>
-                <Image src={o.src} alt="" width={132} height={184} sizes="100px" />
+                <Difuminado src={o.vistaPrevia} />
+                {/* Se ven desde la intro: sin espera por carga diferida. */}
+                <Image
+                  src={o.mini ?? o.src}
+                  alt=""
+                  width={132}
+                  height={184}
+                  sizes="100px"
+                  loading="eager"
+                />
               </span>
               <span className={styles.reverso}>
                 <span>{o.id.split('_')[0]}</span>

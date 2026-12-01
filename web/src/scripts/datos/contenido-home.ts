@@ -75,11 +75,10 @@ export const ACERVOS_GALERIA: AcervoGaleria[] = [
   { slug: 'bellas-artes', nombre: 'Museo del Palacio de Bellas Artes', clave: 'MPBA', zona: 'Centro Histórico', obras: '945', imagen: '/img/home/acervos/bellas-artes.jpg' },
   { slug: 'mural-diego-rivera', nombre: 'Museo Mural Diego Rivera', clave: 'MMDR', zona: 'Centro Histórico', obras: '46', imagen: '/img/home/acervos/diego-rivera.jpg' },
   { slug: 'mam', nombre: 'Museo de Arte Moderno', clave: 'MAM', zona: 'Bosque de Chapultepec', obras: '1,892', imagen: '/img/home/acervos/arte-moderno.jpg' },
-  { slug: 'tamayo', nombre: 'Museo Tamayo Arte Contemporáneo', clave: 'MTAC', zona: 'Bosque de Chapultepec', obras: '386', imagen: '/img/home/acervos/tamayo.jpg' },
+  { slug: 'tamayo', nombre: 'Museo de Arte Contemporáneo Internacional Rufino Tamayo', clave: 'MTAC', zona: 'Bosque de Chapultepec', obras: '386', imagen: '/img/home/acervos/tamayo.jpg' },
   { slug: 'san-carlos', nombre: 'Museo Nacional de San Carlos', clave: 'MNSC', zona: 'Centro Histórico', obras: '1,182', imagen: '/img/home/acervos/san-carlos.jpg' },
   { slug: 'munae', nombre: 'Museo Nacional de la Estampa', clave: 'MUNAE', zona: 'Centro Histórico', obras: '712', imagen: '/img/home/acervos/estampa.jpg' },
   { slug: 'carrillo-gil', nombre: 'Museo de Arte Carrillo Gil', clave: 'MACG', zona: 'San Ángel', obras: '1,240', imagen: '/img/home/acervos/carrillo-gil.jpg' },
-  { slug: 'arquitectura', nombre: 'Museo Nacional de Arquitectura', clave: 'MNARQ', zona: 'Centro Histórico', obras: '318', imagen: '/img/home/acervos/arquitectura.jpg' },
 ]
 
 export const RECURSOS = [

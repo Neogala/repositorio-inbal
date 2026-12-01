@@ -1,26 +1,53 @@
 name: web
 
 on:
+  # En todos los PR, sin filtro de rutas: develop y main exigen que "verificar" pase,
+  # y un PR que solo tocara docs/ se quedaría esperando un check que nunca corre.
+  # El PR ya prueba el merge contra la rama destino, así que al integrar a develop no se
+  # vuelve a correr (era casi la mitad de los minutos de Actions). En main sí, porque los
+  # releases son pocos y es lo que ve producción.
   pull_request:
-    paths: ['web/**', '.github/workflows/web.yml']
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main, develop]
+    branches: [main]
     paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+# Si se sube otro commit al mismo PR, se cancela la corrida anterior: solo cuenta la última.
+concurrency:
+  group: web-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verificar:
-    runs-on: ubuntu-latest
+    # Los borradores no gastan minutos; corre al marcarlos listos para revisión.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # Fijo: ubuntu-latest pasó a 26.04 y Playwright 1.58 no instala Chromium ahí. Subirlo
+    # junto con Playwright cuando este soporte la versión nueva.
+    runs-on: ubuntu-24.04
+    # Si algo se cuelga (por ejemplo, un prompt esperando respuesta) corta a los 25 min.
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
+    # Sin push de desarrollo: el esquema sale solo de las migraciones.
+    env:
+      PAYLOAD_DB_PUSH: 'false'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      # No usan la base ni .env: van primero para fallar rápido. test:coverage corre
+      # las pruebas unitarias y falla si la cobertura baja de los umbrales.
+      - name: Pruebas unitarias y cobertura
+        run: npm run test:coverage
 
       # Credenciales efímeras generadas en cada corrida; no hay secretos en el repo.
       - name: Generar variables de entorno
@@ -42,9 +69,19 @@ jobs:
           docker compose up -d postgres
           for i in $(seq 1 30); do docker compose exec -T postgres pg_isready -U inbal && break; sleep 2; done
 
-      - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
+
+      - name: Tipos de Payload al día
+        run: |
+          npm run generate:types
+          git diff --exit-code src/payload-types.ts
+
+      # Valida que las migraciones creen el esquema completo en una base vacía; va
+      # antes que cualquier paso que use la base.
+      - name: Correr migraciones
+        run: npm run migrate
+
       - run: npm run test:int
 
       - name: Cargar obras y contenido del prototipo
@@ -52,7 +89,33 @@ jobs:
           npm run importar:prototipo
           npm run importar:contenido
 
-      - name: Pruebas e2e
+      - name: Compilar
+        run: npm run build
+
+      # Navegador de las e2e en caché, por versión de Playwright. El 5 nov dos corridas se
+      # cortaron porque `playwright install --with-deps` pasó 11-14 min en apt.
+      - name: Versión de Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Caché del navegador de pruebas
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # El runner ya trae las bibliotecas de Chrome: solo si el navegador no abre se instalan
+      # las dependencias del sistema, con tiempo límite para no consumir toda la corrida.
+      - name: Navegador de pruebas
         run: |
-          npx playwright install --with-deps chromium
-          npm run test:e2e
+          npx playwright install chromium
+          if ! node -e "require('@playwright/test').chromium.launch().then((b) => b.close())"; then
+            echo "Faltan bibliotecas del sistema: se instalan."
+            timeout 600 npx playwright install-deps chromium
+          fi
+
+      # Contra el build de producción (npm start, ver playwright.config.ts).
+      - name: Pruebas e2e
+        env:
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        run: npm run test:e2e

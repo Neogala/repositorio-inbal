@@ -1,7 +1,9 @@
+import { publicarImagenesContenido } from '../hooks/publicar-imagenes-contenido'
 import type { CollectionConfig } from 'payload'
 
-import { soloAdmin } from '../access/roles'
+import { soloContenidos } from '../access/roles'
 import { limitarConsultasPublicas } from '../hooks/limitar-consultas-publicas'
+import { rutaContenido } from '../lib/ambiente'
 import { revalidarAlBorrar, revalidarAlGuardar } from '../hooks/revalidar'
 
 export const Curadurias: CollectionConfig = {
@@ -12,19 +14,22 @@ export const Curadurias: CollectionConfig = {
     useAsTitle: 'titulo',
     hideAPIURL: true,
     defaultColumns: ['titulo', 'acervo', 'tema', 'orden'],
-    preview: (doc) => (doc?.slug ? `${process.env.NEXT_PUBLIC_SITE_URL || ''}/curadurias/${doc.slug}` : null),
+    // Ruta relativa: abre el sitio del mismo ambiente que el panel (INBAL-320).
+    preview: (doc) => rutaContenido('curadurias', doc?.slug),
     components: {
       views: { list: { Component: '/components/admin/galeria/GaleriaContenido#GaleriaCuradurias' } },
     },
   },
   access: {
     read: ({ req: { user } }) => (user ? true : { publicada: { equals: true } }),
-    delete: soloAdmin,
+    create: soloContenidos,
+    update: soloContenidos,
+    delete: soloContenidos,
   },
   defaultSort: 'orden',
   hooks: {
     beforeOperation: [limitarConsultasPublicas()],
-    afterChange: [revalidarAlGuardar],
+    afterChange: [publicarImagenesContenido, revalidarAlGuardar],
     afterDelete: [revalidarAlBorrar],
   },
   fields: [
@@ -53,8 +58,8 @@ export const Curadurias: CollectionConfig = {
                   options: ['MUNAL', 'MAM', 'MUNAE', 'San Carlos', 'Cruzada'],
                   admin: { width: '34%' },
                 },
-                { name: 'tema', label: 'Tema', type: 'text', admin: { width: '33%' } },
-                { name: 'numObras', label: 'Número de obras', type: 'number', admin: { width: '33%' } },
+                { name: 'tema', label: 'Tema', type: 'text', admin: { width: '66%' } },
+                { name: 'numObras', label: 'Número de obras', type: 'number', admin: { hidden: true } },
               ],
             },
             { name: 'curador', label: 'Curaduría a cargo de', type: 'text' },
@@ -75,7 +80,7 @@ export const Curadurias: CollectionConfig = {
         },
         {
           label: 'Recorrido',
-          description: 'Si lo dejas vacío, la curaduría aparece como "Próximamente".',
+          description: 'Si lo dejas vacío, la curaduría muestra su presentación con el aviso "Recorrido en preparación".',
           fields: [
             { name: 'subtitulo', label: 'Subtítulo de la portada', type: 'textarea' },
             { name: 'fecha', label: 'Año', type: 'text' },
@@ -103,11 +108,18 @@ export const Curadurias: CollectionConfig = {
                   ],
                 },
                 {
+                  name: 'texto',
+                  label: 'Texto del capítulo',
+                  type: 'textarea',
+                  admin: {
+                    description: 'Se muestra antes de las obras. Un capítulo puede llevar solo texto, sin obras.',
+                  },
+                },
+                {
                   name: 'paradas',
                   label: 'Obras del capítulo',
                   type: 'array',
                   labels: { singular: 'Obra', plural: 'Obras' },
-                  minRows: 1,
                   admin: { initCollapsed: true },
                   fields: [
                     { name: 'obra', label: 'Obra', type: 'relationship', relationTo: 'obras', required: true },
@@ -138,9 +150,17 @@ export const Curadurias: CollectionConfig = {
                       admin: {
                         initCollapsed: true,
                         description:
-                          'El primero es la vista completa. X y Y van de 0 a 100 (% de la imagen); zoom 1 es sin acercar.',
+                          'El primero es la vista completa. Elige la zona en la imagen; X y Y (0 a 100) son el punto hacia el que se acerca y zoom 1 es sin acercar.',
                       },
                       fields: [
+                        // Selector visual: escribe en x, y y zoom de abajo (no guarda nada propio).
+                        {
+                          name: 'selector',
+                          type: 'ui',
+                          admin: {
+                            components: { Field: '/components/admin/CampoAcercamiento#CampoAcercamiento' },
+                          },
+                        },
                         {
                           type: 'row',
                           fields: [
@@ -247,7 +267,7 @@ export const Curadurias: CollectionConfig = {
     },
     {
       name: 'slug',
-      label: 'Dirección (slug)',
+      label: 'Dirección web',
       type: 'text',
       required: true,
       unique: true,

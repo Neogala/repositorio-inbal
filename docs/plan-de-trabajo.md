@@ -38,32 +38,48 @@ acceso al repo como colaborador, IVA.
 
 ## Semana 2 (20 oct) - modelo de datos e importador
 
-- [ ] Colecciones: Obras, Artistas, Museos, Curadurías, Media, Usuarios; global Home
-- [ ] Roles admin y editor con access control (lectura pública)
+Adelantado el 6 oct: colección Obras (versión inicial) e importador de las 152 obras del prototipo (`npm run importar:prototipo`).
+
+
+- [x] Colecciones: Obras, Acervos, Curadurías, Audios, Media, Usuarios; global Inicio (autor y museo viven en Obras)
+- [x] Roles admin y editor con access control (lectura pública)
 - [x] Esquema Zod de una obra (años a número, medidas separadas; títulos en mayúsculas hasta que Vania decida)
 - [x] Script de importación desde Excel con upsert por `sigropam` y reporte de errores por fila (ver `docs/importador.md`)
-- [x] Importar las obras del prototipo como primera prueba (`npm run importar:prototipo`)
+- [x] Importar las 152 obras del prototipo como primera prueba
 - [x] Pruebas Vitest de las normalizaciones
 
 ## Semanas 3 y 4 (27 oct a 7 nov) - Obras
 
-- [ ] `/obras`: grilla, búsqueda, filtros en la URL, paginación, orden
-- [ ] Facetas con conteo por periodo, tipo, técnica, artista, museo
-- [ ] Rango de años que incluya obras antiguas y sin fecha
-- [ ] Buscador del encabezado conectado a `/obras`
-- [ ] `/obras/[sigropam]`: ficha, visor de imagen, metadatos para Google y redes
-- [ ] Exportación CSV con los mismos filtros
-- [ ] Extensiones `unaccent` y `pg_trgm` + índices por migración
-- [ ] Obras sin derechos liberados: ficha sin imagen
-- [ ] Pruebas Playwright: buscar, filtrar, abrir ficha
+Adelantado el 6 oct para la llamada con Vania: listado y ficha funcionando con los datos del prototipo.
+
+
+- [x] `/obras`: grilla, búsqueda, filtros en la URL, paginación, orden
+- [x] Facetas con conteo por periodo, tipo, técnica, artista, museo
+- [x] Rango de años que incluya obras antiguas y sin fecha
+- [x] Buscador del encabezado conectado a `/obras`
+- [x] `/obras/[sigropam]`: ficha, visor de imagen, metadatos para Google y redes
+- [x] Exportación CSV con los mismos filtros (en Investigación: /investigacion/exportar)
+- [x] `pg_trgm` + índices GIN por migración (`unaccent` no hizo falta: el campo busqueda ya va sin acentos)
+- [x] Obras sin derechos liberados: ficha sin imagen
+- [x] Pruebas Playwright: buscar, filtrar, abrir ficha
 
 ## Semanas 4 y 5 (3 a 14 nov) - Home, acervos y curadurías
 
-- [ ] Home editable desde el global
-- [ ] `/acervos` y `/acervos/[slug]` con las obras de cada museo
-- [ ] `/curadurias` y `/curadurias/[slug]` como una sola plantilla (hoy son dos HTML casi iguales)
-- [ ] Campo para elegir obras en curadurías y subir audio
-- [ ] Revalidar páginas cuando un editor guarda
+Adelantado el 6 oct: home, acervos y curadurías portados del prototipo con su
+contenido fijo en `src/data/` y `src/lib/contenido-home.ts`.
+
+Pendiente al pasar a CMS: home, acervos, curadurías e investigación se generan
+estáticas al compilar; hay que regenerarlas cuando un editor guarde
+(revalidatePath o revalidateTag en los hooks de Payload).
+
+Resuelto: el contenido editorial ya está en el CMS y sus originales pasaron de
+`web/public/` a `web/semillas/` (no se sirven ni se despliegan).
+
+- [x] Home editable desde el global
+- [x] `/acervos` y `/acervos/[slug]` con las obras de cada museo
+- [x] `/curadurias` y `/curadurias/[slug]` como una sola plantilla (hoy son dos HTML casi iguales)
+- [x] Campo para elegir obras en curadurías y subir audio
+- [x] Revalidar páginas cuando un editor guarda
 - [ ] Redirecciones de las URL del prototipo (`detalle-obra.html?id=...`)
 
 **14 nov: fecha límite para Excel limpio e imágenes definitivas.**
@@ -72,8 +88,10 @@ acceso al repo como colaborador, IVA.
 
 - [ ] Importar el catálogo definitivo y subir imágenes a R2 o S3
 - [ ] Revisión con Vania en ambiente de pruebas (30% del pago)
-- [ ] Accesibilidad: contraste, teclado, texto alternativo
-- [ ] Rendimiento: Core Web Vitals en home, obras y ficha
+- [ ] Accesibilidad: contraste, teclado, texto alternativo (hecho: teclado en combo y paneles modales, responsivo de 320 a 768 px)
+- [ ] Rendimiento: Core Web Vitals en home, obras y ficha (hecho: facetas en caché, Investigación paginada en servidor, consultas con select, fondo del hero optimizado, tamaño zoom)
+- [ ] Zoom profundo (IIIF / Deep Zoom con OpenSeadragon) para fichas y
+  recorridos: hoy el zoom pide la imagen completa a 3840 px (unos 2 MB)
 - [ ] Sentry y respaldos de la base
 
 ## Semana 8 (1 dic) - publicación

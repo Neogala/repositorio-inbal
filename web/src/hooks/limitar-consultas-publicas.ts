@@ -27,7 +27,10 @@ export const limitarConsultasPublicas =
       limit?: number
       pagination?: boolean
       sort?: string | string[]
+      trash?: boolean
     }
+    // La papelera (INBAL-249) es solo del panel: sin sesión, `trash=true` no muestra nada de ella.
+    a.trash = false
     // Un documento suelto (findByID) no tiene páginas ni orden.
     if (a.id != null) return args
     const limite = Number(a.limit)

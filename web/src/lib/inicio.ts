@@ -19,24 +19,32 @@ export async function obtenerInicio() {
 
   const portada: ObraHero[] = (g.portadaObras ?? []).flatMap((x) => {
     const m = media(x)
-    return m ? [{ id: idDe(m), src: m.sizes?.ficha?.url ?? m.url!, alt: m.alt }] : []
-  })
-  const inicial = media(g.portadaInicial)
-
-  const accesos = (g.accesos ?? []).flatMap((a) => {
-    const m = media(a.imagen)
     return m
       ? [
           {
-            titulo: a.titulo,
-            descripcion: a.descripcion ?? '',
-            href: a.enlace || null,
-            imagen: m.sizes?.ficha?.url ?? m.url!,
+            id: idDe(m),
+            src: m.sizes?.ficha?.url ?? m.url!,
+            mini: m.sizes?.miniatura?.url ?? undefined,
+            vistaPrevia: m.vistaPrevia,
             alt: m.alt,
-            rgb: a.color ?? '30,91,79',
           },
         ]
       : []
+  })
+  const inicial = media(g.portadaInicial)
+
+  // Una tarjeta sin imagen visible (privada porque su obra no tiene derechos validados, o
+  // borrada) se queda con su color: antes desaparecía y la portada perdía ese acceso.
+  const accesos = (g.accesos ?? []).map((a) => {
+    const m = media(a.imagen)
+    return {
+      titulo: a.titulo,
+      descripcion: a.descripcion ?? '',
+      href: a.enlace || null,
+      imagen: m ? (m.sizes?.ficha?.url ?? m.url!) : null,
+      alt: m?.alt ?? '',
+      rgb: a.color ?? '30,91,79',
+    }
   })
 
   const c = g.curaduriaInaugural && typeof g.curaduriaInaugural === 'object' ? (g.curaduriaInaugural as Curaduria) : null
@@ -83,6 +91,10 @@ export async function obtenerInicio() {
       texto: r.texto ?? '',
       href: r.enlace || '/investigacion',
     })),
-    cifras: (g.cifras ?? []).map((x) => ({ valor: x.valor, texto: x.texto })),
+    cifras: (g.cifras ?? []).map((x) => ({
+      fuente: x.fuente ?? 'manual',
+      valor: x.valor ?? 0,
+      texto: x.texto,
+    })),
   }
 }

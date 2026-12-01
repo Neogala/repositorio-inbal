@@ -54,3 +54,9 @@ node_modules/
 
 # Audios subidos al CMS en desarrollo (como /media)
 /audios
+
+# Documentos PDF subidos al CMS en desarrollo (INBAL-259)
+/documentos
+
+# Respaldos locales de la base y los archivos (npm run respaldar)
+/respaldos

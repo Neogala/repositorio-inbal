@@ -19,6 +19,7 @@
  * - Si vino del prototipo o alguien la editó, solo se completan los datos que
  *   faltan y los internos (medidas, localización, observaciones, originales).
  * - Nunca se cambian la imagen, los derechos ni si está publicada.
+ * - La columna "No. de Pago en Especie" es opcional (INBAL-330): PE- y cinco dígitos.
  */
 import ExcelJS from 'exceljs'
 import fs from 'node:fs'
@@ -26,12 +27,17 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getPayload } from 'payload'
 
+import { cargarLibro } from '../lib/importar/leer-libro'
 import {
   COLUMNAS,
+  COLUMNAS_OPCIONALES,
   normalizarFila,
   type ObraImportada,
+  textoMedidas,
   type Problema,
 } from '../lib/importar/sigropam'
+import { valorCelda } from '../lib/importar/plantilla-obras'
+import { avisarAlSitio } from '../lib/avisar-sitio'
 import config from '../payload.config'
 import type { Obra } from '../payload-types'
 
@@ -48,23 +54,6 @@ const archivo = path.resolve(
 
 const sinAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-// Valor de una celda de exceljs como texto o número.
-function valor(v: ExcelJS.CellValue): unknown {
-  if (v == null) return ''
-  if (v instanceof Date) {
-    const d = String(v.getUTCDate()).padStart(2, '0')
-    const m = String(v.getUTCMonth() + 1).padStart(2, '0')
-    return `${d}/${m}/${v.getUTCFullYear()}`
-  }
-  if (typeof v === 'object') {
-    if ('richText' in v) return v.richText.map((t) => t.text).join('')
-    if ('result' in v) return valor(v.result as ExcelJS.CellValue)
-    if ('text' in v) return v.text
-    return ''
-  }
-  return v
-}
-
 type Linea = {
   fila: number
   sigropam: string
@@ -76,19 +65,20 @@ type Linea = {
 const csv = (s: unknown) => `"${String(s ?? '').replace(/"/g, '""')}"`
 
 async function leerExcel() {
-  const libro = new ExcelJS.Workbook()
-  await libro.xlsx.readFile(archivo)
+  const libro = await cargarLibro(() => new ExcelJS.Workbook(), fs.readFileSync(archivo))
   const hoja = libro.worksheets[0]
 
   // La fila de encabezados es la que trae "No_Sigropam" (entre las primeras).
   let filaEnc = 0
-  const indices: Partial<Record<keyof typeof COLUMNAS, number>> = {}
+  type Campo = keyof typeof COLUMNAS | keyof typeof COLUMNAS_OPCIONALES
+  const indices: Partial<Record<Campo, number>> = {}
   for (let r = 1; r <= Math.min(10, hoja.rowCount) && !filaEnc; r++) {
     const fila = hoja.getRow(r)
     fila.eachCell((celda, col) => {
-      const t = sinAcentos(String(valor(celda.value)))
-      for (const [campo, nombre] of Object.entries(COLUMNAS)) {
-        if (t === sinAcentos(nombre)) indices[campo as keyof typeof COLUMNAS] = col
+      const t = sinAcentos(String(valorCelda(celda.value)))
+      // Las opcionales (No. de Pago en Especie, INBAL-330) se leen si vienen.
+      for (const [campo, nombre] of Object.entries({ ...COLUMNAS, ...COLUMNAS_OPCIONALES })) {
+        if (t === sinAcentos(nombre)) indices[campo as Campo] = col
       }
     })
     if (indices.sigropam) filaEnc = r
@@ -106,7 +96,7 @@ async function leerExcel() {
     if (!fila.hasValues) continue
     const datos: Record<string, unknown> = {}
     for (const [campo, col] of Object.entries(indices))
-      datos[campo] = valor(fila.getCell(col!).value)
+      datos[campo] = valorCelda(fila.getCell(col!).value)
     filas.push({ fila: r, datos })
   }
   return filas
@@ -116,6 +106,8 @@ async function leerExcel() {
 function ficha(o: ObraImportada) {
   return {
     sigropam: o.sigropam,
+    // Obra de Pago en Especie sin No. SIGROPAM (INBAL-330).
+    ...(o.sinSigropam ? { sinSigropam: true } : {}),
     titulo: o.titulo,
     autor: o.autor,
     autorMuerte: o.autorMuerte,
@@ -126,10 +118,14 @@ function ficha(o: ObraImportada) {
     periodo: o.periodo,
     tipo: o.tipo,
     tecnica: o.tecnica,
+    disciplina: o.original.disciplina || undefined,
     altoCm: o.altoCm,
     anchoCm: o.anchoCm,
     profundidadCm: o.profundidadCm,
+    dimensiones: textoMedidas(o) || undefined,
     museo: o.museo,
+    // Sin la columna o con la celda vacía se conserva el que tenga la obra.
+    ...(o.pagoEspecie ? { pagoEspecie: o.pagoEspecie } : {}),
     ...internos(o),
   }
 }
@@ -138,17 +134,21 @@ function internos(o: ObraImportada) {
   return { localizacion: o.localizacion, observaciones: o.observaciones, original: o.original }
 }
 
+const vacio = (v: unknown) => v == null || v === ''
+
 // Para obras del prototipo o editadas: solo lo que falta.
 function complemento(o: ObraImportada, actual: Obra) {
-  const vacio = (v: unknown) => v == null || v === ''
   const datos: Record<string, unknown> = { ...internos(o) }
   const candidatos = {
     autorMuerte: o.autorMuerte,
     tecnica: o.tecnica,
+    disciplina: o.original.disciplina || undefined,
     tipo: o.tipo,
     altoCm: o.altoCm,
     anchoCm: o.anchoCm,
     profundidadCm: o.profundidadCm,
+    dimensiones: textoMedidas(o) || undefined,
+    pagoEspecie: o.pagoEspecie,
   }
   for (const [k, v] of Object.entries(candidatos)) {
     if (vacio(actual[k as keyof Obra]) && !vacio(v)) datos[k] = v
@@ -164,6 +164,15 @@ function complemento(o: ObraImportada, actual: Obra) {
     })
   }
   return datos
+}
+
+// Solo se escribe lo que cambia: cada update crea una versión en el historial y
+// corre los hooks, así que volver a importar el mismo Excel no debe tocar nada.
+// Por contenido: "original" es un objeto JSON y llega como objeto nuevo en cada lectura.
+const igual = (a: unknown, b: unknown) =>
+  (vacio(a) && vacio(b)) || JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+function cambia(datos: Record<string, unknown>, actual: Obra): boolean {
+  return Object.entries(datos).some(([k, v]) => !igual(actual[k as keyof Obra], v))
 }
 
 async function main() {
@@ -188,13 +197,13 @@ async function main() {
     } else if (r.estado === 'descartada') {
       descartadas++
       anota(fila, r.sigropam, 'descartada', [{ campo: 'acervo', mensaje: r.motivo }])
-    } else if (vistos.has(r.obra.sigropam)) {
-      anota(fila, r.obra.sigropam, 'duplicada', [
-        { campo: 'sigropam', mensaje: `Repetido; se usa la fila ${vistos.get(r.obra.sigropam)}` },
+    } else if (vistos.has(r.obra.clave)) {
+      anota(fila, r.obra.clave, 'duplicada', [
+        { campo: 'sigropam', mensaje: `Repetido; se usa la fila ${vistos.get(r.obra.clave)}` },
       ])
     } else {
-      vistos.set(r.obra.sigropam, fila)
-      anota(fila, r.obra.sigropam, 'aviso', r.avisos)
+      vistos.set(r.obra.clave, fila)
+      anota(fila, r.obra.clave, 'aviso', r.avisos)
       validas.push({ fila, obra: r.obra })
     }
   }
@@ -204,15 +213,16 @@ async function main() {
     collection: 'obras',
     pagination: false,
     depth: 0,
-    where: { sigropam: { in: validas.map((v) => v.obra.sigropam) } },
+    where: { clavePublica: { in: validas.map((v) => v.obra.clave) } },
   })
-  const porSigropam = new Map(existentes.map((d) => [d.sigropam, d]))
+  const porSigropam = new Map(existentes.map((d) => [d.clavePublica, d]))
 
   let creadas = 0
   let reemplazadas = 0
   let completadas = 0
+  let sinCambios = 0
   for (const { fila, obra } of validas) {
-    const actual = porSigropam.get(obra.sigropam)
+    const actual = porSigropam.get(obra.clave)
     try {
       if (!actual) {
         creadas++
@@ -227,28 +237,46 @@ async function main() {
             },
           })
         }
-      } else if (actual.origen === 'excel' && !actual.editadoPor) {
-        reemplazadas++
-        if (!prueba) await payload.update({ collection: 'obras', id: actual.id, data: ficha(obra) })
       } else {
-        completadas++
-        if (!prueba)
-          await payload.update({
-            collection: 'obras',
-            id: actual.id,
-            data: complemento(obra, actual),
-          })
+        const reemplazar = actual.origen === 'excel' && !actual.editadoPor
+        const datos: Record<string, unknown> = reemplazar ? ficha(obra) : complemento(obra, actual)
+        if (!cambia(datos, actual)) sinCambios++
+        else {
+          if (reemplazar) reemplazadas++
+          else completadas++
+          if (!prueba) await payload.update({ collection: 'obras', id: actual.id, data: datos })
+        }
       }
     } catch (err) {
       errores++
       reporte.push({
         fila,
-        sigropam: obra.sigropam,
+        sigropam: obra.clave,
         nivel: 'error',
         campo: '',
         mensaje: (err as Error).message,
       })
     }
+  }
+
+  // Los acervos con obras muestran su colección en /acervos/<slug>.
+  const vinculados: string[] = []
+  const slugs = new Map(validas.map(({ obra }) => [obra.acervoSlug, obra.museo]))
+  const { docs: acervos } = await payload.find({
+    collection: 'acervos',
+    pagination: false,
+    depth: 0,
+    where: { slug: { in: [...slugs.keys()] } },
+  })
+  for (const a of acervos) {
+    if (a.claveObras) continue
+    vinculados.push(a.nombre)
+    if (!prueba)
+      await payload.update({
+        collection: 'acervos',
+        id: a.id,
+        data: { claveObras: slugs.get(a.slug)! },
+      })
   }
 
   // Reporte por fila.
@@ -277,6 +305,7 @@ async function main() {
   console.log(
     `  ${prueba ? 'Se completarían' : 'Completadas'} (prototipo o editadas en el panel): ${completadas}`,
   )
+  console.log(`  Sin cambios: ${sinCambios}`)
   console.log(`  Descartadas (bajas): ${descartadas}`)
   console.log(
     `  Duplicadas en el archivo: ${reporte.filter((l) => l.nivel === 'duplicada').length}`,
@@ -285,7 +314,12 @@ async function main() {
   console.log(
     `  Avisos: ${avisos.length} (${[...porCampo].map(([c, n]) => `${c} ${n}`).join(', ') || 'ninguno'})`,
   )
+  if (vinculados.length)
+    console.log(
+      `Acervos ${prueba ? 'por vincular' : 'vinculados'} a sus obras: ${vinculados.join(', ')}`,
+    )
   console.log(`Reporte: ${path.relative(process.cwd(), salida)}`)
+  if (!prueba) await avisarAlSitio()
   process.exit(errores ? 1 : 0)
 }
 

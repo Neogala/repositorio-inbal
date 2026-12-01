@@ -93,11 +93,16 @@ async function main() {
       anioFin: o.anio ?? null,
       periodo: periodosValidos.has(o.periodo) ? (o.periodo as (typeof PERIODOS)[number]) : null,
       tipo: tiposValidos.has(o.tipo) ? (o.tipo as (typeof TIPOS)[number]) : null,
+      // El tipo de obra es la disciplina (INBAL-293).
+      disciplina: tiposValidos.has(o.tipo) ? o.tipo : null,
       museo: clave as (typeof MUSEOS)[number]['value'],
       tecnica: o.tecnica,
       imagen: imagenId ?? null,
       origen: 'prototipo' as const,
       publicada: true,
+      // INBAL-336: "por confirmar" (el valor por omisión) ya no muestra imagen; las del
+      // prototipo son imágenes que el INBAL autorizó para el sitio.
+      derechos: 'autorizada' as const,
     }
 
     const previa = await payload.find({

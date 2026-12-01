@@ -119,6 +119,8 @@ for (const [i, a] of acervosDatos.entries()) {
     color: a.rgb,
     claveObras: a.claveObras,
     orden: (i + 1) * 10,
+    // INBAL-319: los acervos nuevos nacen ocultos hasta tener semblanza e imagen.
+    ...('publicada' in a ? { publicada: a.publicada } : {}),
     imagen: a.imagen ? await imagen(a.imagen, a.nombre) : null,
     curaduria: {
       titulo: a.curaduria.titulo,
