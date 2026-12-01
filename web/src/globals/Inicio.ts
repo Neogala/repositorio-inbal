@@ -1,6 +1,7 @@
+import { publicarImagenesInicio } from '../hooks/publicar-imagenes-contenido'
 import type { GlobalConfig } from 'payload'
 
-import { conSesion } from '../access/roles'
+import { soloContenidos } from '../access/roles'
 import { revalidarGlobal } from '../hooks/revalidar'
 import { COLORES_ACERVO } from '../collections/Acervos'
 
@@ -9,9 +10,14 @@ export const Inicio: GlobalConfig = {
   slug: 'inicio',
   label: 'Página de inicio',
   admin: { group: 'Contenido', hideAPIURL: true },
-  access: { read: () => true, update: conSesion },
-  hooks: { afterChange: [revalidarGlobal] },
+  access: { read: () => true, update: soloContenidos },
+  hooks: { afterChange: [publicarImagenesInicio, revalidarGlobal] },
   fields: [
+    {
+      name: 'revision',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/RevisionInicio#RevisionInicio' } },
+    },
     {
       type: 'tabs',
       tabs: [
@@ -26,7 +32,10 @@ export const Inicio: GlobalConfig = {
               hasMany: true,
               minRows: 8,
               maxRows: 30,
-              admin: { description: 'Entre 8 y 30 imágenes; se acomodan en círculo y luego en arco.' },
+              admin: {
+                description: 'Entre 8 y 30 imágenes; se acomodan en círculo y luego en arco.',
+                components: { Field: '/components/admin/CampoPortada#CampoPortada' },
+              },
             },
             {
               name: 'portadaInicial',
@@ -142,11 +151,38 @@ export const Inicio: GlobalConfig = {
               label: 'Cifras',
               type: 'array',
               maxRows: 4,
+              admin: {
+                description:
+                  'Números de la franja final de la portada. Cada uno se escribe a mano o se calcula solo del catálogo publicado (INBAL-143).',
+              },
               fields: [
+                {
+                  name: 'fuente',
+                  label: 'De dónde sale el número',
+                  type: 'select',
+                  defaultValue: 'manual',
+                  options: [
+                    { value: 'manual', label: 'Lo escribo yo' },
+                    { value: 'obras', label: 'Obras publicadas (se calcula)' },
+                    { value: 'con-imagen', label: 'Obras publicadas con imagen (se calcula)' },
+                    { value: 'acervos', label: 'Acervos con obras publicadas (se calcula)' },
+                    { value: 'curadurias', label: 'Curadurías publicadas (se calcula)' },
+                  ],
+                },
                 {
                   type: 'row',
                   fields: [
-                    { name: 'valor', label: 'Valor', type: 'number', required: true, admin: { width: '40%' } },
+                    {
+                      name: 'valor',
+                      label: 'Valor',
+                      type: 'number',
+                      validate: (v: number | null | undefined, { siblingData }: { siblingData: { fuente?: string } }) =>
+                        (siblingData?.fuente ?? 'manual') !== 'manual' || v != null || 'Escribe el número.',
+                      admin: {
+                        width: '40%',
+                        condition: (_, siblingData) => (siblingData?.fuente ?? 'manual') === 'manual',
+                      },
+                    },
                     { name: 'texto', label: 'Texto', type: 'text', required: true, admin: { width: '60%' } },
                   ],
                 },

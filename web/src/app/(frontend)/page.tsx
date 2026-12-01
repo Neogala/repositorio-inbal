@@ -1,37 +1,52 @@
 import Image from 'next/image'
+import type { Viewport } from 'next'
 import Link from 'next/link'
 
 import { ActivarReveal, Contador, ProgresoScroll } from '@/components/home/Animaciones'
 import { GaleriaAcervos } from '@/components/home/GaleriaAcervos'
 import { HeroMorph } from '@/components/home/HeroMorph'
 import styles from '@/components/home/home.module.css'
+import { JsonLd } from '@/components/JsonLd'
+import { sitioPublico } from '@/lib/compartir'
+import { jsonLdSitio } from '@/lib/datos-estructurados'
 import { obtenerInicio } from '@/lib/inicio'
-import { etiquetaCortaMuseo, imagenDe } from '@/lib/obras'
+import { cifrasDelCatalogo, etiquetaCortaMuseo, imagenDe, valorDeCifra } from '@/lib/obras'
+import { obtenerSitio } from '@/lib/sitio'
+
+// La barra del navegador empieza en el verde de la portada (--verde); SiteHeader la cambia al bajar.
+export const viewport: Viewport = { themeColor: '#1e5b4f' }
 
 // Home portado de prototipo/index.html; el contenido se edita en el global "Página de inicio".
 export default async function HomePage() {
-  const { portada, inicial, accesos, curaduria, destacadas, acervos, recursos, cifras } =
-    await obtenerInicio()
+  const [
+    { portada, inicial, accesos, curaduria, destacadas, acervos, recursos, cifras },
+    { textos },
+    calculadas,
+  ] = await Promise.all([obtenerInicio(), obtenerSitio(), cifrasDelCatalogo()])
 
   return (
     <>
+      {/* INBAL-345: el sitio y su buscador para Google (lleva a /obras?q=). */}
+      <JsonLd datos={jsonLdSitio(sitioPublico())} />
       <ProgresoScroll className={styles.progreso} />
       <ActivarReveal />
 
-      {portada.length > 0 && <HeroMorph obras={portada} inicial={inicial} />}
+      {portada.length > 0 && <HeroMorph obras={portada} inicial={inicial} textos={textos} />}
 
       {/* Acceso rápido */}
       <section className={styles.seccion}>
         <div className="wrap">
           <div className={`${styles.ceja} reveal`}>
-            <span className="lbl">Explora el repositorio</span>
+            <span className="lbl">{textos.accesosCeja}</span>
           </div>
-          <h2 className={`${styles.h2t} reveal`}>Recorre las obras</h2>
+          <h2 className={`${styles.h2t} reveal`}>{textos.accesosTitulo}</h2>
           <div className={styles.accesos}>
             {accesos.map((a, i) => {
               const contenido = (
                 <>
-                  <Image src={a.imagen} alt={a.alt} fill sizes="(max-width: 900px) 100vw, 25vw" />
+                  {a.imagen && (
+                    <Image src={a.imagen} alt={a.alt} fill sizes="(max-width: 900px) 100vw, 25vw" />
+                  )}
                   <span className={styles.accesoVelo} />
                   <span className={styles.accesoCuerpo}>
                     <span className={styles.accesoNum}>{String(i + 1).padStart(2, '0')}</span>
@@ -70,7 +85,7 @@ export default async function HomePage() {
           <div className="wrap">
             <div className={`${styles.banda} reveal`}>
               <div className={styles.bandaTexto}>
-                <span className="lbl">Curaduría inaugural</span>
+                <span className="lbl">{textos.curaduriaCeja}</span>
                 <h3>{curaduria.titulo}</h3>
                 <p>{curaduria.intro}</p>
                 <Link className={styles.cta} href={curaduria.href}>
@@ -96,12 +111,12 @@ export default async function HomePage() {
       <section className={styles.seccionSinArriba}>
         <div className="wrap">
           <div className={`${styles.ceja} reveal`}>
-            <span className="lbl">Selección curada</span>
+            <span className="lbl">{textos.destacadasCeja}</span>
           </div>
           <div className={styles.destacadasCabeza}>
-            <h2 className={`${styles.h2t} reveal`}>Obras destacadas</h2>
+            <h2 className={`${styles.h2t} reveal`}>{textos.destacadasTitulo}</h2>
             <Link className="reveal" href="/obras">
-              Ver galería completa →
+              {textos.destacadasEnlace} →
             </Link>
           </div>
           <div className={styles.gridArte}>
@@ -110,12 +125,12 @@ export default async function HomePage() {
               return (
                 <Link
                   key={obra.id}
-                  href={`/obras/${obra.sigropam}`}
+                  href={`/obras/${obra.clavePublica}`}
                   className={`${styles.obra} ${alto === 'alta' ? styles.alta : styles.media} reveal`}
                   style={{ gridColumn: `span ${columnas}`, alignSelf: 'start' }}
                 >
                   <div className={styles.obraArte}>
-                    {obra.tipo && <span className={styles.etiqueta}>{obra.tipo}</span>}
+                    {obra.disciplina && <span className={styles.etiqueta}>{obra.disciplina}</span>}
                     {img && (
                       <Image
                         src={img.src}
@@ -146,10 +161,10 @@ export default async function HomePage() {
       <section className={styles.seccionSinArriba}>
         <div className="wrap">
           <div className={`${styles.ceja} reveal`}>
-            <span className="lbl">Del espacio físico al acervo digital</span>
+            <span className="lbl">{textos.acervosCeja}</span>
           </div>
           <h2 className={`${styles.h2t} reveal`} style={{ marginBottom: 30 }}>
-            Explora por acervo
+            {textos.acervosTitulo}
           </h2>
           <div className="reveal">
             <GaleriaAcervos acervos={acervos} />
@@ -166,10 +181,10 @@ export default async function HomePage() {
       <section className={styles.seccionSinArriba}>
         <div className="wrap">
           <div className={`${styles.ceja} reveal`}>
-            <span className="lbl">Para investigadores y público</span>
+            <span className="lbl">{textos.recursosCeja}</span>
           </div>
           <h2 className={`${styles.h2t} reveal`} style={{ marginBottom: 34 }}>
-            Recursos para investigación
+            {textos.recursosTitulo}
           </h2>
           <div className={styles.recursos}>
             {recursos.map((r) => (
@@ -185,7 +200,7 @@ export default async function HomePage() {
           <div className={styles.cifras}>
             {cifras.map((c) => (
               <div key={c.texto} className="reveal">
-                <Contador hasta={c.valor} className={styles.cifra} />
+                <Contador hasta={valorDeCifra(c, calculadas)} className={styles.cifra} />
                 <div className={styles.cifraTexto}>{c.texto}</div>
               </div>
             ))}

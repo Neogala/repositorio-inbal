@@ -1,0 +1,92 @@
+/* INBAL-37: páginas de texto (aviso de privacidad, aviso legal, accesibilidad). */
+.texto {
+  max-width: 72ch;
+  padding: 40px 0 72px;
+  color: var(--tinta);
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+
+.texto h2,
+.texto h3,
+.texto h4 {
+  font-family: var(--display);
+  font-weight: 500;
+  line-height: 1.25;
+  margin: 2em 0 0.6em;
+}
+
+.texto h2 {
+  font-size: clamp(22px, 2.4vw, 28px);
+}
+
+.texto h3 {
+  font-size: 19px;
+}
+
+.texto h4 {
+  font-size: 16px;
+  font-family: var(--sans);
+  font-weight: 700;
+}
+
+.texto > :first-child {
+  margin-top: 0;
+}
+
+.texto p {
+  margin: 0 0 1em;
+}
+
+.texto ul,
+.texto ol {
+  margin: 0 0 1.2em;
+  padding-left: 1.4em;
+}
+
+.texto li {
+  margin-bottom: 0.4em;
+}
+
+.texto a {
+  color: var(--oro-texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.texto a:hover {
+  color: var(--verde);
+}
+
+.texto strong {
+  font-weight: 700;
+}
+
+.texto hr {
+  border: 0;
+  border-top: 1px solid var(--linea);
+  margin: 2.4em 0;
+}
+
+.texto blockquote {
+  margin: 1.2em 0;
+  padding: 0.2em 0 0.2em 1em;
+  border-left: 3px solid var(--oro);
+  color: var(--gris);
+}
+
+.actualizada {
+  margin-top: 2.4em;
+  padding-top: 1em;
+  border-top: 1px solid var(--linea);
+  font-size: 12.5px;
+  color: var(--gris);
+}
+
+@media (max-width: 640px) {
+  .texto {
+    padding: 28px 0 56px;
+    font-size: 15px;
+  }
+}

@@ -69,10 +69,18 @@ export interface Config {
   collections: {
     obras: Obra;
     media: Media;
+    documentos: Documento;
     acervos: Acervo;
     curadurias: Curaduria;
     audios: Audio;
     users: User;
+    bitacora: Bitacora;
+    consultas: Consulta;
+    paginas: Pagina;
+    autores: Autore;
+    tecnicas: Tecnica;
+    disciplinas: Disciplina;
+    periodos: Periodo;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,10 +90,18 @@ export interface Config {
   collectionsSelect: {
     obras: ObrasSelect<false> | ObrasSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    documentos: DocumentosSelect<false> | DocumentosSelect<true>;
     acervos: AcervosSelect<false> | AcervosSelect<true>;
     curadurias: CuraduriasSelect<false> | CuraduriasSelect<true>;
     audios: AudiosSelect<false> | AudiosSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    bitacora: BitacoraSelect<false> | BitacoraSelect<true>;
+    consultas: ConsultasSelect<false> | ConsultasSelect<true>;
+    paginas: PaginasSelect<false> | PaginasSelect<true>;
+    autores: AutoresSelect<false> | AutoresSelect<true>;
+    tecnicas: TecnicasSelect<false> | TecnicasSelect<true>;
+    disciplinas: DisciplinasSelect<false> | DisciplinasSelect<true>;
+    periodos: PeriodosSelect<false> | PeriodosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -97,9 +113,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     inicio: Inicio;
+    sitio: Sitio;
   };
   globalsSelect: {
     inicio: InicioSelect<false> | InicioSelect<true>;
+    sitio: SitioSelect<false> | SitioSelect<true>;
   };
   locale: null;
   widgets: {
@@ -130,7 +148,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Obras del catálogo. Lo que marques como publicado aparece en el sitio al guardar.
+ * Obras del catálogo. Una obra nueva se guarda oculta; aparece en el sitio cuando marcas "Publicada en el sitio" y guardas.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "obras".
@@ -138,14 +156,26 @@ export interface UserAuthOperations {
 export interface Obra {
   id: number;
   /**
-   * Desmárcala para ocultar la obra sin borrarla.
+   * Márcala para mostrar la obra en el sitio; desmárcala para ocultarla sin borrarla. Publicar lo decide un administrador.
    */
   publicada?: boolean | null;
   titulo: string;
   /**
-   * Como debe aparecer en el sitio, por ejemplo: María Izquierdo.
+   * Nombre del autor por apellido y nombre, ejemplo: "Izquierdo, María".
    */
-  autor: string;
+  autorCat?: (number | null) | Autore;
+  /**
+   * Registrado sin catálogo. Elige el término en la lista para normalizarlo.
+   */
+  autor?: string | null;
+  /**
+   * Años o lugares de nacimiento y muerte, como se mostrarán junto al nombre. Opcional.
+   */
+  autorVida?: string | null;
+  /**
+   * Texto breve sobre la obra que se muestra en su ficha del sitio. Opcional.
+   */
+  descripcion?: string | null;
   fechaTexto?: string | null;
   /**
    * Para el filtro por años.
@@ -156,54 +186,45 @@ export interface Obra {
    */
   anioFin?: number | null;
   fechaAproximada?: boolean | null;
-  periodo?: ('Arte Colonial' | 'Siglo XIX' | 'Arte Moderno' | 'Arte Contemporáneo' | 'Sin fecha') | null;
+  periodoCat?: (number | null) | Periodo;
+  /**
+   * Registrado sin catálogo. Elige el término en la lista para normalizarlo.
+   */
+  periodo?: string | null;
   tipo?: ('Pintura' | 'Fotografía' | 'Grabado' | 'Escultura' | 'Dibujo' | 'Artes decorativas') | null;
+  tecnicaCat?: (number | null) | Tecnica;
+  /**
+   * Registrado sin catálogo. Elige el término en la lista para normalizarlo.
+   */
   tecnica?: string | null;
+  disciplinaCat?: (number | null) | Disciplina;
+  /**
+   * Registrado sin catálogo. Elige el término en la lista para normalizarlo.
+   */
+  disciplina?: string | null;
+  /**
+   * Fondo, colección o legado dentro del acervo. Opcional. (No confundir con el fondo en cm de las medidas.)
+   */
+  fondo?: string | null;
+  dimensiones?: string | null;
   altoCm?: number | null;
   anchoCm?: number | null;
   profundidadCm?: number | null;
-  /**
-   * Imagen en alta resolución, sin marca de agua. Las miniaturas se generan solas.
-   */
-  imagen?: (number | null) | Media;
-  /**
-   * Con "Restringida" la obra se publica sin imagen. En México los derechos duran la vida del autor más 100 años.
-   */
-  derechos?: ('libre' | 'autorizada' | 'restringida' | 'por-confirmar') | null;
-  /**
-   * Sirve para saber si la obra ya es de dominio público (muerte + 100 años).
-   */
-  autorMuerte?: number | null;
-  museo:
-    | 'MUNAL'
-    | 'MAM'
-    | 'MUNAE'
-    | 'MNSC'
-    | 'MPBA'
-    | 'MNARQ'
-    | 'MMDR'
-    | 'SAPS'
-    | 'MTAC'
-    | 'MCEDRFK'
-    | 'SPM'
-    | 'MACG'
-    | 'MACJ'
-    | 'CAPILLA'
-    | 'CENCROPAM'
-    | 'ICC'
-    | 'IAGO'
-    | 'MAMGP'
-    | 'MCDR'
-    | 'MCA'
-    | 'MJLC';
+  museo: string;
   /**
    * Identificador único. También da nombre a su imagen.
    */
-  sigropam: string;
+  sigropam?: string | null;
+  sinSigropam?: boolean | null;
+  clavePublica?: string | null;
   /**
-   * Lo llena el importador; no se edita a mano.
+   * Opcional. Solo para obras de Pago en Especie: escribe los cinco dígitos, por ejemplo 00125 para PE-00125.
    */
-  origen?: ('prototipo' | 'excel' | 'arca') | null;
+  pagoEspecie?: string | null;
+  /**
+   * Se llena solo: Captura manual desde este formulario o el origen del importador.
+   */
+  origen?: ('manual' | 'prototipo' | 'excel' | 'arca') | null;
   /**
    * Interna: bodega, préstamo o sala. No se publica.
    */
@@ -212,6 +233,16 @@ export interface Obra {
    * Interna: oficios, inventario, conservación. No se publica.
    */
   observaciones?: string | null;
+  /**
+   * Información adicional que no tiene campo propio, por ejemplo Procedencia. Solo el superadministrador los agrega, cambia o quita. No se publican.
+   */
+  camposPersonalizados?:
+    | {
+        nombre: string;
+        contenido: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Como venían en el Excel, antes de normalizar. Solo lectura.
    */
@@ -225,24 +256,261 @@ export interface Obra {
   };
   busqueda?: string | null;
   editadoPor?: (number | null) | User;
+  revision?: ('enviada' | 'aprobada' | 'rechazada') | null;
+  revisionMotivo?: string | null;
+  propuesta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  revisionAutores?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  imagen?: (number | null) | Media;
+  galeria?: (number | Media)[] | null;
+  /**
+   * Liga de YouTube o Vimeo. Se muestra en la ficha, debajo de la imagen.
+   */
+  video?: string | null;
+  tieneImagen?: boolean | null;
+  /**
+   * Con "Restringida" o "Por confirmar" la obra se publica sin imagen. En México los derechos duran la vida del autor más 100 años.
+   */
+  derechos?: ('libre' | 'autorizada' | 'restringida' | 'por-confirmar') | null;
+  /**
+   * Sirve para saber si la obra ya es de dominio público (muerte + 100 años).
+   */
+  autorMuerte?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "autores".
+ */
+export interface Autore {
+  id: number;
+  nombre: string;
+  /**
+   * Identificador del INBAL; no cambia.
+   */
+  clave: string;
+  /**
+   * Opcional.
+   */
+  vida?: string | null;
+  /**
+   * Otras formas en que aparece escrito. Sirven para buscar y para reconocerlo al importar.
+   */
+  variantes?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Inactivo ya no se puede elegir en obras; las que lo tienen lo conservan.
+   */
+  activo?: boolean | null;
+  /**
+   * Si este valor es incorrecto o está duplicado, elige el valor activo que lo sustituye.
+   */
+  unificarCon?: (number | null) | Autore;
+  nombreNormal?: string | null;
+  busqueda?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Imágenes de las obras y del sitio.
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "periodos".
+ */
+export interface Periodo {
+  id: number;
+  nombre: string;
+  /**
+   * Identificador del INBAL; no cambia.
+   */
+  clave: string;
+  /**
+   * Posición en el filtro del sitio.
+   */
+  orden?: number | null;
+  descripcion?: string | null;
+  /**
+   * Otras formas en que aparece escrito. Sirven para buscar y para reconocerlo al importar.
+   */
+  variantes?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Inactivo ya no se puede elegir en obras; las que lo tienen lo conservan.
+   */
+  activo?: boolean | null;
+  /**
+   * Si este valor es incorrecto o está duplicado, elige el valor activo que lo sustituye.
+   */
+  unificarCon?: (number | null) | Periodo;
+  nombreNormal?: string | null;
+  busqueda?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tecnicas".
+ */
+export interface Tecnica {
+  id: number;
+  nombre: string;
+  /**
+   * Identificador del INBAL; no cambia.
+   */
+  clave: string;
+  /**
+   * Otras formas en que aparece escrito. Sirven para buscar y para reconocerlo al importar.
+   */
+  variantes?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Inactivo ya no se puede elegir en obras; las que lo tienen lo conservan.
+   */
+  activo?: boolean | null;
+  /**
+   * Si este valor es incorrecto o está duplicado, elige el valor activo que lo sustituye.
+   */
+  unificarCon?: (number | null) | Tecnica;
+  nombreNormal?: string | null;
+  busqueda?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "disciplinas".
+ */
+export interface Disciplina {
+  id: number;
+  nombre: string;
+  /**
+   * Identificador del INBAL; no cambia.
+   */
+  clave: string;
+  /**
+   * Otras formas en que aparece escrito. Sirven para buscar y para reconocerlo al importar.
+   */
+  variantes?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Inactivo ya no se puede elegir en obras; las que lo tienen lo conservan.
+   */
+  activo?: boolean | null;
+  /**
+   * Si este valor es incorrecto o está duplicado, elige el valor activo que lo sustituye.
+   */
+  unificarCon?: (number | null) | Disciplina;
+  nombreNormal?: string | null;
+  busqueda?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Personas con acceso al panel.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Como se muestra en el panel, por ejemplo: Vania Ramírez.
+   */
+  nombre?: string | null;
+  /**
+   * Editor de acervo: Crea y modifica fichas e imágenes de su acervo y las envía a revisión. No aprueba, publica, borra ni administra usuarios. Responsable de acervo: Revisa, devuelve con observaciones o aprueba las fichas de su acervo. No aprueba sus propios cambios ni toca otros acervos. Administrador de contenidos: Publica u oculta obras aprobadas y administra portada, textos, acervos, curadurías y audios. No administra usuarios. Superadministrador: Usuarios, roles y acervos, bitácora y configuración. Puede intervenir en todas las etapas; todo queda a su nombre.
+   */
+  rol: 'editor' | 'responsable' | 'contenidos' | 'admin';
+  acervo?: string | null;
+  validaDerechos?: boolean | null;
+  exportaExcel?: boolean | null;
+  /**
+   * Si la desactivas, la persona ya no puede entrar y se cierran sus sesiones. Su historial se conserva.
+   */
+  activo?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Imágenes de las obras y del sitio. Hasta 50 MB por archivo y 40 megapíxeles. Una sola página. Formatos: JPG, PNG, WebP o TIFF; no se acepta SVG.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: number;
+  vistaPrevia?: string | null;
   /**
    * Describe la imagen para lectores de pantalla y buscadores.
    */
   alt: string;
+  /**
+   * Quién autorizó este archivo y cómo puede usarse. Solo lo cambian quienes validan derechos.
+   */
+  permisos?: {
+    uso?: ('por-confirmar' | 'dominio-publico' | 'autorizado' | 'consulta' | 'restringido') | null;
+    autorizadoPor?: string | null;
+    fechaAutorizacion?: string | null;
+    /**
+     * Vacío si no vence.
+     */
+    vigencia?: string | null;
+    restricciones?: string | null;
+  };
   privada?: boolean | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -280,30 +548,48 @@ export interface Media {
   };
 }
 /**
+ * Archivos PDF de hasta 4 MB que se consultan en la ficha de sus obras.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "documentos".
  */
-export interface User {
+export interface Documento {
   id: number;
+  titulo: string;
+  /**
+   * Opcional. Se muestra junto al documento en la ficha.
+   */
+  descripcion?: string | null;
+  /**
+   * Escribe el título o el No. SIGROPAM. El documento se ve en la ficha de cada obra publicada.
+   */
+  obras: (number | Obra)[];
+  /**
+   * Quién autorizó este archivo y cómo puede usarse. Solo lo cambian quienes validan derechos.
+   */
+  permisos?: {
+    uso?: ('por-confirmar' | 'dominio-publico' | 'autorizado' | 'consulta' | 'restringido') | null;
+    autorizadoPor?: string | null;
+    fechaAutorizacion?: string | null;
+    /**
+     * Vacío si no vence.
+     */
+    vigencia?: string | null;
+    restricciones?: string | null;
+  };
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -316,11 +602,25 @@ export interface Acervo {
   zona?: string | null;
   semblanza: string;
   direccion?: string | null;
+  horario?: string | null;
+  sitioWeb?: string | null;
+  /**
+   * Aquí llegan las consultas del formulario de Investigación para este acervo. Varios correos, separados por comas. No se muestra en el sitio.
+   */
+  correoContacto?: string | null;
   totalObras?: number | null;
   digitalizadas?: number | null;
   fundacion?: number | null;
   imagen?: (number | null) | Media;
+  /**
+   * Banda con el recorrido curatorial del museo. El botón abre la curaduría elegida; si no está publicada, dice "Recorrido en preparación".
+   */
   curaduria?: {
+    visible?: boolean | null;
+    /**
+     * Escribe para buscar por título.
+     */
+    recorrido?: (number | null) | Curaduria;
     titulo?: string | null;
     intro?: string | null;
     autoria?: string | null;
@@ -329,37 +629,45 @@ export interface Acervo {
     extras?: (number | Media)[] | null;
   };
   /**
+   * Una obra con su comentario curatorial. En el sitio se ve la obra con su imagen y el comentario completo, con liga a su ficha.
+   */
+  obraMes?: {
+    visible?: boolean | null;
+    titulo?: string | null;
+    /**
+     * Escribe el título o el No. SIGROPAM para buscarla.
+     */
+    obra?: (number | null) | Obra;
+    comentario?: string | null;
+    /**
+     * Opcional. Si la dejas vacía se usa la imagen de la obra.
+     */
+    imagen?: (number | null) | Media;
+  };
+  /**
+   * Introducción y una selección de obras, en el orden en que las acomodes. En el sitio se ve solo esta selección, no toda la colección.
+   */
+  fundacional?: {
+    visible?: boolean | null;
+    titulo?: string | null;
+    intro?: string | null;
+    /**
+     * Escribe el título o el No. SIGROPAM para agregar. Arrastra para cambiar el orden.
+     */
+    obras?: (number | Obra)[] | null;
+    /**
+     * Opcional. Si la dejas vacía se usa la imagen de la primera obra.
+     */
+    imagen?: (number | null) | Media;
+  };
+  /**
    * Parte de la URL: /acervos/<slug>.
    */
   slug: string;
   /**
-   * Para mostrar sus obras. Vacío si aún no hay obras cargadas.
+   * Clave corta, por ejemplo MUNAL. Une al acervo con sus obras y con las personas que trabajan en él. Si la dejas vacía al crearlo se forma con las siglas. No se puede cambiar si ya la usan obras o usuarios.
    */
-  claveObras?:
-    | (
-        | 'MUNAL'
-        | 'MAM'
-        | 'MUNAE'
-        | 'MNSC'
-        | 'MPBA'
-        | 'MNARQ'
-        | 'MMDR'
-        | 'SAPS'
-        | 'MTAC'
-        | 'MCEDRFK'
-        | 'SPM'
-        | 'MACG'
-        | 'MACJ'
-        | 'CAPILLA'
-        | 'CENCROPAM'
-        | 'ICC'
-        | 'IAGO'
-        | 'MAMGP'
-        | 'MCDR'
-        | 'MCA'
-        | 'MJLC'
-      )
-    | null;
+  claveObras?: string | null;
   color?:
     | (
         | '155,34,71'
@@ -375,6 +683,10 @@ export interface Acervo {
         | '219,211,182'
       )
     | null;
+  /**
+   * Desmárcalo para ocultar el acervo sin borrarlo.
+   */
+  publicada?: boolean | null;
   orden?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -406,6 +718,10 @@ export interface Curaduria {
     | {
         num: string;
         titulo: string;
+        /**
+         * Se muestra antes de las obras. Un capítulo puede llevar solo texto, sin obras.
+         */
+        texto?: string | null;
         paradas?:
           | {
               obra: number | Obra;
@@ -420,7 +736,7 @@ export interface Curaduria {
               anio?: number | null;
               texto: string;
               /**
-               * El primero es la vista completa. X y Y van de 0 a 100 (% de la imagen); zoom 1 es sin acercar.
+               * El primero es la vista completa. Elige la zona en la imagen; X y Y (0 a 100) son el punto hacia el que se acerca y zoom 1 es sin acercar.
                */
               detalles?:
                 | {
@@ -477,8 +793,28 @@ export interface Curaduria {
 export interface Audio {
   id: number;
   titulo: string;
+  /**
+   * Lo que se dice en el audio. Se muestra en el recorrido para quien no puede o no quiere escucharlo.
+   */
+  transcripcion?: string | null;
+  /**
+   * Quién autorizó este archivo y cómo puede usarse. Solo lo cambian quienes validan derechos.
+   */
+  permisos?: {
+    uso?: ('por-confirmar' | 'dominio-publico' | 'autorizado' | 'consulta' | 'restringido') | null;
+    autorizadoPor?: string | null;
+    fechaAutorizacion?: string | null;
+    /**
+     * Vacío si no vence.
+     */
+    vigencia?: string | null;
+    restricciones?: string | null;
+  };
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -488,6 +824,111 @@ export interface Audio {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Quién hizo cada cambio en las obras, qué se decidió y quién cambió los permisos de cada cuenta. No se puede editar.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bitacora".
+ */
+export interface Bitacora {
+  id: number;
+  accion:
+    | 'creo'
+    | 'edito'
+    | 'publico'
+    | 'oculto'
+    | 'borro'
+    | 'papelera'
+    | 'restauro'
+    | 'envio'
+    | 'permisos'
+    | 'importo'
+    | 'exportar';
+  estado?: ('pendiente' | 'aprobada' | 'rechazada' | 'retirada') | null;
+  obra?: (number | null) | Obra;
+  obraTitulo?: string | null;
+  sigropam?: string | null;
+  cuenta?: string | null;
+  usuario?: (number | null) | User;
+  usuarioNombre?: string | null;
+  resumen?: string | null;
+  cambios?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  motivo?: string | null;
+  decidio?: (number | null) | User;
+  decidioNombre?: string | null;
+  decidioEn?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Consultas del formulario de contacto de Investigación. Cada una llega al correo del acervo si está configurado en Acervos.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "consultas".
+ */
+export interface Consulta {
+  id: number;
+  estado: 'nueva' | 'enviada' | 'sin-envio' | 'fallo' | 'atendida';
+  /**
+   * Solo se ven en el panel.
+   */
+  notas?: string | null;
+  nombre: string;
+  correo: string;
+  acervoNombre?: string | null;
+  obra?: string | null;
+  mensaje: string;
+  destino?: string | null;
+  errorEnvio?: string | null;
+  acervo?: string | null;
+  huella?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Páginas de texto del sitio: aviso de privacidad, aviso legal, accesibilidad. Se ven en /<dirección> y en el pie.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "paginas".
+ */
+export interface Pagina {
+  id: number;
+  titulo: string;
+  /**
+   * Una o dos líneas bajo el título; también la usan los buscadores.
+   */
+  resumen?: string | null;
+  contenido?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * La página se ve en /<dirección>.
+   */
+  slug: string;
+  publicada?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -514,12 +955,12 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'obras';
-        value: number | Obra;
-      } | null)
-    | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'documentos';
+        value: number | Documento;
       } | null)
     | ({
         relationTo: 'acervos';
@@ -536,6 +977,34 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'bitacora';
+        value: number | Bitacora;
+      } | null)
+    | ({
+        relationTo: 'consultas';
+        value: number | Consulta;
+      } | null)
+    | ({
+        relationTo: 'paginas';
+        value: number | Pagina;
+      } | null)
+    | ({
+        relationTo: 'autores';
+        value: number | Autore;
+      } | null)
+    | ({
+        relationTo: 'tecnicas';
+        value: number | Tecnica;
+      } | null)
+    | ({
+        relationTo: 'disciplinas';
+        value: number | Disciplina;
+      } | null)
+    | ({
+        relationTo: 'periodos';
+        value: number | Periodo;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -586,25 +1055,41 @@ export interface PayloadMigration {
 export interface ObrasSelect<T extends boolean = true> {
   publicada?: T;
   titulo?: T;
+  autorCat?: T;
   autor?: T;
+  autorVida?: T;
+  descripcion?: T;
   fechaTexto?: T;
   anioInicio?: T;
   anioFin?: T;
   fechaAproximada?: T;
+  periodoCat?: T;
   periodo?: T;
   tipo?: T;
+  tecnicaCat?: T;
   tecnica?: T;
+  disciplinaCat?: T;
+  disciplina?: T;
+  fondo?: T;
+  dimensiones?: T;
   altoCm?: T;
   anchoCm?: T;
   profundidadCm?: T;
-  imagen?: T;
-  derechos?: T;
-  autorMuerte?: T;
   museo?: T;
   sigropam?: T;
+  sinSigropam?: T;
+  clavePublica?: T;
+  pagoEspecie?: T;
   origen?: T;
   localizacion?: T;
   observaciones?: T;
+  camposPersonalizados?:
+    | T
+    | {
+        nombre?: T;
+        contenido?: T;
+        id?: T;
+      };
   original?:
     | T
     | {
@@ -617,18 +1102,42 @@ export interface ObrasSelect<T extends boolean = true> {
       };
   busqueda?: T;
   editadoPor?: T;
+  revision?: T;
+  revisionMotivo?: T;
+  propuesta?: T;
+  revisionAutores?: T;
+  imagen?: T;
+  galeria?: T;
+  video?: T;
+  tieneImagen?: T;
+  derechos?: T;
+  autorMuerte?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  vistaPrevia?: T;
   alt?: T;
+  permisos?:
+    | T
+    | {
+        uso?: T;
+        autorizadoPor?: T;
+        fechaAutorizacion?: T;
+        vigencia?: T;
+        restricciones?: T;
+      };
   privada?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -675,6 +1184,37 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documentos_select".
+ */
+export interface DocumentosSelect<T extends boolean = true> {
+  titulo?: T;
+  descripcion?: T;
+  obras?: T;
+  permisos?:
+    | T
+    | {
+        uso?: T;
+        autorizadoPor?: T;
+        fechaAutorizacion?: T;
+        vigencia?: T;
+        restricciones?: T;
+      };
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "acervos_select".
  */
 export interface AcervosSelect<T extends boolean = true> {
@@ -683,6 +1223,9 @@ export interface AcervosSelect<T extends boolean = true> {
   zona?: T;
   semblanza?: T;
   direccion?: T;
+  horario?: T;
+  sitioWeb?: T;
+  correoContacto?: T;
   totalObras?: T;
   digitalizadas?: T;
   fundacion?: T;
@@ -690,6 +1233,8 @@ export interface AcervosSelect<T extends boolean = true> {
   curaduria?:
     | T
     | {
+        visible?: T;
+        recorrido?: T;
         titulo?: T;
         intro?: T;
         autoria?: T;
@@ -697,9 +1242,28 @@ export interface AcervosSelect<T extends boolean = true> {
         imagen?: T;
         extras?: T;
       };
+  obraMes?:
+    | T
+    | {
+        visible?: T;
+        titulo?: T;
+        obra?: T;
+        comentario?: T;
+        imagen?: T;
+      };
+  fundacional?:
+    | T
+    | {
+        visible?: T;
+        titulo?: T;
+        intro?: T;
+        obras?: T;
+        imagen?: T;
+      };
   slug?: T;
   claveObras?: T;
   color?: T;
+  publicada?: T;
   orden?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -730,6 +1294,7 @@ export interface CuraduriasSelect<T extends boolean = true> {
     | {
         num?: T;
         titulo?: T;
+        texto?: T;
         paradas?:
           | T
           | {
@@ -790,8 +1355,21 @@ export interface CuraduriasSelect<T extends boolean = true> {
  */
 export interface AudiosSelect<T extends boolean = true> {
   titulo?: T;
+  transcripcion?: T;
+  permisos?:
+    | T
+    | {
+        uso?: T;
+        autorizadoPor?: T;
+        fechaAutorizacion?: T;
+        vigencia?: T;
+        restricciones?: T;
+      };
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -807,6 +1385,12 @@ export interface AudiosSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  nombre?: T;
+  rol?: T;
+  acervo?: T;
+  validaDerechos?: T;
+  exportaExcel?: T;
+  activo?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -824,6 +1408,143 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bitacora_select".
+ */
+export interface BitacoraSelect<T extends boolean = true> {
+  accion?: T;
+  estado?: T;
+  obra?: T;
+  obraTitulo?: T;
+  sigropam?: T;
+  cuenta?: T;
+  usuario?: T;
+  usuarioNombre?: T;
+  resumen?: T;
+  cambios?: T;
+  motivo?: T;
+  decidio?: T;
+  decidioNombre?: T;
+  decidioEn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "consultas_select".
+ */
+export interface ConsultasSelect<T extends boolean = true> {
+  estado?: T;
+  notas?: T;
+  nombre?: T;
+  correo?: T;
+  acervoNombre?: T;
+  obra?: T;
+  mensaje?: T;
+  destino?: T;
+  errorEnvio?: T;
+  acervo?: T;
+  huella?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "paginas_select".
+ */
+export interface PaginasSelect<T extends boolean = true> {
+  titulo?: T;
+  resumen?: T;
+  contenido?: T;
+  slug?: T;
+  publicada?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "autores_select".
+ */
+export interface AutoresSelect<T extends boolean = true> {
+  nombre?: T;
+  clave?: T;
+  vida?: T;
+  variantes?:
+    | T
+    | {
+        texto?: T;
+        id?: T;
+      };
+  activo?: T;
+  unificarCon?: T;
+  nombreNormal?: T;
+  busqueda?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tecnicas_select".
+ */
+export interface TecnicasSelect<T extends boolean = true> {
+  nombre?: T;
+  clave?: T;
+  variantes?:
+    | T
+    | {
+        texto?: T;
+        id?: T;
+      };
+  activo?: T;
+  unificarCon?: T;
+  nombreNormal?: T;
+  busqueda?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "disciplinas_select".
+ */
+export interface DisciplinasSelect<T extends boolean = true> {
+  nombre?: T;
+  clave?: T;
+  variantes?:
+    | T
+    | {
+        texto?: T;
+        id?: T;
+      };
+  activo?: T;
+  unificarCon?: T;
+  nombreNormal?: T;
+  busqueda?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "periodos_select".
+ */
+export interface PeriodosSelect<T extends boolean = true> {
+  nombre?: T;
+  clave?: T;
+  orden?: T;
+  descripcion?: T;
+  variantes?:
+    | T
+    | {
+        texto?: T;
+        id?: T;
+      };
+  activo?: T;
+  unificarCon?: T;
+  nombreNormal?: T;
+  busqueda?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -926,13 +1647,114 @@ export interface Inicio {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Números de la franja final de la portada. Cada uno se escribe a mano o se calcula solo del catálogo publicado (INBAL-143).
+   */
   cifras?:
     | {
-        valor: number;
+        fuente?: ('manual' | 'obras' | 'con-imagen' | 'acervos' | 'curadurias') | null;
+        valor?: number | null;
         texto: string;
         id?: string | null;
       }[]
     | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Si dejas un campo vacío, el sitio usa el texto original.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sitio".
+ */
+export interface Sitio {
+  id: number;
+  portadaCeja?: string | null;
+  portadaLinea1?: string | null;
+  portadaLinea2?: string | null;
+  portadaLinea3?: string | null;
+  portadaFraseTitulo?: string | null;
+  portadaFraseTexto?: string | null;
+  accesosCeja?: string | null;
+  accesosTitulo?: string | null;
+  curaduriaCeja?: string | null;
+  destacadasCeja?: string | null;
+  destacadasTitulo?: string | null;
+  destacadasEnlace?: string | null;
+  acervosCeja?: string | null;
+  acervosTitulo?: string | null;
+  recursosCeja?: string | null;
+  recursosTitulo?: string | null;
+  entradaObrasTitulo?: string | null;
+  /**
+   * Después de este texto se agrega el enlace al índice de artistas.
+   */
+  entradaObrasTexto?: string | null;
+  entradaAcervosTitulo?: string | null;
+  entradaAcervosTexto?: string | null;
+  entradaCuraduriasTitulo?: string | null;
+  entradaCuraduriasTexto?: string | null;
+  investigacionTitulo?: string | null;
+  investigacionTexto?: string | null;
+  /**
+   * Opcional. Sin imagen se usa el fondo verde del sitio.
+   */
+  investigacionImagen?: (number | null) | Media;
+  investigacionEstadoTitulo?: string | null;
+  investigacionEstadoTexto?: string | null;
+  investigacionEstadoNota?: string | null;
+  investigacionLicenciasTitulo?: string | null;
+  investigacionLicenciasTexto?: string | null;
+  investigacionLibreTitulo?: string | null;
+  investigacionReservadosTitulo?: string | null;
+  investigacionLibreTexto?: string | null;
+  investigacionReservadosTexto?: string | null;
+  investigacionLicenciasNota?: string | null;
+  investigacionRecursosTitulo?: string | null;
+  investigacionRecursosTexto?: string | null;
+  /**
+   * Guías, normas o documentos de consulta. Sin enlaces, la sección no aparece en el sitio.
+   */
+  investigacionEnlaces?:
+    | {
+        etiqueta: string;
+        enlace: string;
+        descripcion?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  investigacionContactoTitulo?: string | null;
+  investigacionContactoTexto?: string | null;
+  investigacionContactoPrivacidad?: string | null;
+  menu?:
+    | {
+        etiqueta: string;
+        enlace: string;
+        id?: string | null;
+      }[]
+    | null;
+  pieFrase?: string | null;
+  pieLegal?: string | null;
+  pieColumnas?:
+    | {
+        titulo: string;
+        enlaces?:
+          | {
+              etiqueta: string;
+              /**
+               * Vacío: se muestra como "Próximamente".
+               */
+              enlace?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Apagado: la localización (bodega, sala o préstamo) sigue siendo un dato interno. Encendido: la ficha pública de cada obra publicada la muestra cuando la tiene.
+   */
+  fichaLocalizacion?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -976,10 +1798,91 @@ export interface InicioSelect<T extends boolean = true> {
   cifras?:
     | T
     | {
+        fuente?: T;
         valor?: T;
         texto?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sitio_select".
+ */
+export interface SitioSelect<T extends boolean = true> {
+  portadaCeja?: T;
+  portadaLinea1?: T;
+  portadaLinea2?: T;
+  portadaLinea3?: T;
+  portadaFraseTitulo?: T;
+  portadaFraseTexto?: T;
+  accesosCeja?: T;
+  accesosTitulo?: T;
+  curaduriaCeja?: T;
+  destacadasCeja?: T;
+  destacadasTitulo?: T;
+  destacadasEnlace?: T;
+  acervosCeja?: T;
+  acervosTitulo?: T;
+  recursosCeja?: T;
+  recursosTitulo?: T;
+  entradaObrasTitulo?: T;
+  entradaObrasTexto?: T;
+  entradaAcervosTitulo?: T;
+  entradaAcervosTexto?: T;
+  entradaCuraduriasTitulo?: T;
+  entradaCuraduriasTexto?: T;
+  investigacionTitulo?: T;
+  investigacionTexto?: T;
+  investigacionImagen?: T;
+  investigacionEstadoTitulo?: T;
+  investigacionEstadoTexto?: T;
+  investigacionEstadoNota?: T;
+  investigacionLicenciasTitulo?: T;
+  investigacionLicenciasTexto?: T;
+  investigacionLibreTitulo?: T;
+  investigacionReservadosTitulo?: T;
+  investigacionLibreTexto?: T;
+  investigacionReservadosTexto?: T;
+  investigacionLicenciasNota?: T;
+  investigacionRecursosTitulo?: T;
+  investigacionRecursosTexto?: T;
+  investigacionEnlaces?:
+    | T
+    | {
+        etiqueta?: T;
+        enlace?: T;
+        descripcion?: T;
+        id?: T;
+      };
+  investigacionContactoTitulo?: T;
+  investigacionContactoTexto?: T;
+  investigacionContactoPrivacidad?: T;
+  menu?:
+    | T
+    | {
+        etiqueta?: T;
+        enlace?: T;
+        id?: T;
+      };
+  pieFrase?: T;
+  pieLegal?: T;
+  pieColumnas?:
+    | T
+    | {
+        titulo?: T;
+        enlaces?:
+          | T
+          | {
+              etiqueta?: T;
+              enlace?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  fichaLocalizacion?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

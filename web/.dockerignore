@@ -1,0 +1,15 @@
+# Lo que no debe entrar a la imagen: dependencias locales, compilados, secretos y
+# archivos subidos en desarrollo.
+node_modules
+.next
+.env
+.env.*
+!.env.example
+media
+audios
+test-results
+playwright-report
+tests
+*.tsbuildinfo
+semillas
+respaldos

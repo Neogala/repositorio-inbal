@@ -1,0 +1,700 @@
+/* Portado de prototipo/detalle-obra.html */
+
+.migas {
+  font-size: 12px;
+  color: var(--gris);
+  letter-spacing: 0.04em;
+  margin: 26px 0 10px;
+}
+
+.migas a:hover {
+  color: var(--guinda);
+}
+
+.migas b {
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--guinda);
+  margin-bottom: 16px;
+  transition: gap 0.25s var(--ease);
+}
+
+.volver:hover {
+  gap: 12px;
+}
+
+.detalle {
+  display: grid;
+  grid-template-columns: 1.25fr 0.85fr;
+  gap: 44px;
+  align-items: start;
+  margin-bottom: 20px;
+}
+
+.visor {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--papel-2);
+  cursor: zoom-in;
+  box-shadow: 0 30px 60px -34px rgba(33, 26, 28, 0.5);
+  aspect-ratio: 4 / 3;
+}
+
+.visor:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 3px;
+}
+
+.visor img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.4s var(--ease);
+}
+
+.visor[data-zoom='true'] {
+  cursor: zoom-out;
+}
+
+.visor[data-zoom='true'] img {
+  transform: scale(2.1);
+}
+
+/* Ya acercada, el origen sigue al cursor o al dedo: un poco de suavidad para que no
+   brinque, y sin desplazar la página al arrastrar en el celular. */
+.visor[data-zoom='true'] img {
+  transition:
+    transform 0.4s var(--ease),
+    transform-origin 0.12s linear;
+}
+
+.visor[data-zoom='true'] {
+  touch-action: none;
+}
+
+/* Capa con la imagen original: aparece al acercar y solo cuando ya cargó. Mientras, se
+   ve la de la ficha ampliada; sin el esqueleto de carga, que tapaba la obra con un
+   recuadro beige. */
+.original {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transition:
+    transform 0.4s var(--ease),
+    transform-origin 0.12s linear,
+    opacity 0.3s ease !important;
+}
+
+.visor[data-zoom='true'] .original[data-lista='true'] {
+  opacity: 1;
+}
+
+.pista {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  z-index: 1;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(33, 26, 28, 0.5);
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+
+.sinImagen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: var(--papel-2);
+  color: var(--gris);
+  font-size: 14px;
+  text-align: center;
+  padding: 30px;
+}
+
+.acciones {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 20px 0 4px;
+}
+
+.acciones button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--linea);
+  background: none;
+  border-radius: 30px;
+  padding: 11px 18px;
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--tinta);
+  cursor: pointer;
+  transition: 0.3s var(--ease);
+}
+
+.acciones button:hover {
+  border-color: var(--guinda);
+  color: var(--guinda);
+}
+
+.acciones .primario {
+  background: var(--guinda);
+  color: #fff;
+  border-color: var(--guinda);
+}
+
+.acciones .primario:hover {
+  background: var(--guinda-900);
+  color: #fff;
+}
+
+/* "Descargar ficha" es una liga con el mismo aspecto que los botones. */
+.acciones .boton {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--linea);
+  border-radius: 30px;
+  padding: 11px 18px;
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.acciones .boton:hover {
+  border-color: var(--guinda);
+  color: var(--guinda);
+}
+
+.compartir {
+  position: relative;
+}
+
+.menuCompartir {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  min-width: 200px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--papel, #fff);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -20px rgba(33, 26, 28, 0.45);
+}
+
+.menuCompartir button,
+.menuCompartir a {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.menuCompartir button:hover,
+.menuCompartir a:hover,
+.menuCompartir button:focus-visible,
+.menuCompartir a:focus-visible {
+  background: var(--papel-2);
+  color: var(--guinda);
+}
+
+.menuCompartir li + li {
+  margin-top: 2px;
+}
+
+/* INBAL-297: aviso de compartir (copiado, se abrió la red, error) con el enlace a la vista
+   cuando no se pudo copiar. Ocupa su propia línea debajo de los botones. */
+.avisoCompartir {
+  flex: 1 0 100%;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.avisoCompartir:empty {
+  display: none;
+}
+
+.avisoCompartir p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.avisoCompartir[data-tipo='error'] p {
+  color: var(--guinda);
+}
+
+.avisoCompartir label {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  max-width: 520px;
+}
+
+.avisoCompartir label span {
+  font-size: 12px;
+  color: var(--gris);
+}
+
+.avisoCompartir input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--papel, #fff);
+  font: inherit;
+  /* 16px evita que Safari en iPhone acerque la página al enfocar el campo. */
+  font-size: 16px;
+  color: var(--tinta);
+}
+
+/* Marco del visor con el botón de pantalla completa encima. */
+.marco {
+  position: relative;
+}
+
+.pantallaCompleta {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(33, 26, 28, 0.62);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pantallaCompleta:hover {
+  background: rgba(33, 26, 28, 0.85);
+}
+
+.pantallaCompleta:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 2px;
+}
+
+/* En pantalla completa la obra ocupa toda la pantalla sobre fondo oscuro. Sirve igual con
+   la pantalla completa del navegador que con la capa que cubre la ventana (iPhone). */
+.marco[data-completa='true'] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: #141012;
+}
+
+.marco[data-completa='true'] .visor {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.marco[data-completa='true'] .pantallaCompleta {
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+}
+
+.miniaturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.miniaturas button {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--papel-2);
+  cursor: pointer;
+}
+
+.miniaturas button[aria-pressed='true'] {
+  border-color: var(--guinda);
+}
+
+.miniaturas button:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.miniaturas img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video {
+  margin-top: 24px;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--verde-900);
+}
+
+.video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ficha {
+  position: sticky;
+  top: 86px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 26px 26px 22px;
+}
+
+.titulo {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+}
+
+.autor {
+  font-family: var(--display);
+  font-style: italic;
+  color: var(--guinda);
+  font-size: 16px;
+  margin: 6px 0 18px;
+}
+
+.vida {
+  font-style: normal;
+  color: var(--gris);
+  font-size: 14px;
+}
+
+.vistaPrevia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--arena);
+  color: var(--tinta);
+  font-size: 14px;
+}
+
+.vistaPrevia a {
+  color: var(--guinda);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.curatorial {
+  max-width: 760px;
+  margin: 48px 0 0;
+}
+
+.curatorial h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(22px, 2.6vw, 28px);
+  margin-bottom: 14px;
+}
+
+.curatorial p {
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--tinta);
+  white-space: pre-line;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--linea);
+  font-size: 13.5px;
+}
+
+.fila dt {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gris);
+  padding-top: 2px;
+}
+
+.fila dd b {
+  font-family: var(--display);
+  font-weight: 500;
+}
+
+/* INBAL-333: botón secundario a Conexiones del acervo, debajo de Licencia. */
+.conexiones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 18px;
+  border-radius: 30px;
+  background: transparent;
+  border: 1px solid var(--guinda);
+  color: var(--guinda);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    background 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+
+.conexiones:hover {
+  background: color-mix(in srgb, var(--oro) 22%, #fff);
+}
+
+.conexiones:focus-visible {
+  outline: 2px solid var(--guinda);
+  outline-offset: 2px;
+}
+
+.conexiones svg {
+  width: 16px;
+  height: 16px;
+}
+
+.inv {
+  background: var(--papel-2);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 1px 8px;
+  font-size: 12px;
+}
+
+.documentos {
+  max-width: 760px;
+  margin: 40px 0 0;
+}
+
+.documentos h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(22px, 2.6vw, 28px);
+  margin-bottom: 14px;
+}
+
+.documentos ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentos a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.documentos a:hover,
+.documentos a:focus-visible {
+  border-color: var(--guinda);
+}
+
+.documentos a b {
+  color: var(--guinda);
+  font-weight: 600;
+}
+
+.documentos a span {
+  flex: none;
+  font-size: 12px;
+  color: var(--gris);
+}
+
+.documentos p {
+  margin: 6px 4px 0;
+  font-size: 13.5px;
+  color: var(--gris);
+}
+
+.relacionadas {
+  margin: 56px 0 30px;
+}
+
+.relacionadas h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(24px, 3vw, 34px);
+  margin-bottom: 22px;
+}
+
+.carruselMarco {
+  position: relative;
+}
+
+/* Flechas a la altura del título de la sección, a la derecha. */
+.flechas {
+  position: absolute;
+  right: 0;
+  top: -58px;
+  display: flex;
+  gap: 8px;
+}
+
+.flechas button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--linea);
+  border-radius: 50%;
+  background: none;
+  color: var(--tinta);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.flechas button:hover:not(:disabled) {
+  border-color: var(--guinda);
+  color: var(--guinda);
+}
+
+.flechas button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.flechas button:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.carrusel {
+  display: flex;
+  gap: 26px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.carrusel > * {
+  flex: 0 0 210px;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 960px) {
+  .detalle {
+    /* INBAL-347: minmax(0, …) deja que la columna se angoste bajo 320 px; con 1fr tomaba
+       el ancho mínimo de su contenido y la ficha se salía de la pantalla. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+
+  .ficha {
+    position: static;
+  }
+}
+
+@media print {
+  :global(header),
+  :global(footer),
+  .volver,
+  .acciones,
+  .relacionadas,
+  .conexiones,
+  .pantallaCompleta,
+  .pista {
+    display: none !important;
+  }
+
+  .detalle {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 24px;
+  }
+
+  .visor {
+    box-shadow: none;
+    border: 1px solid var(--linea);
+  }
+
+  .ficha {
+    position: static;
+  }
+}
+
+/* Pantallas táctiles: área de toque de 44 px sin mover el acomodo. */
+@media (pointer: coarse) {
+  .migas a,
+  .volver {
+    display: inline-block;
+    padding: 12px 6px;
+    margin: -12px -6px;
+  }
+}

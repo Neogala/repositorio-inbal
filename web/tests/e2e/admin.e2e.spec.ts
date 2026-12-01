@@ -21,14 +21,14 @@ test.describe('Admin Panel', () => {
   test('can navigate to dashboard', async () => {
     await page.goto('/admin')
     await expect(page).toHaveURL(/\/admin$/)
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
+    // El inicio hace varias consultas; en desarrollo la primera carga compila.
+    await expect(page.getByRole('heading', { name: /^Hola/ })).toBeVisible({ timeout: 20_000 })
   })
 
   test('can navigate to list view', async () => {
     await page.goto('/admin/collections/users')
-    await expect(page).toHaveURL(/\/admin\/collections\/users$/)
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
+    await expect(page).toHaveURL(/\/admin\/collections\/users(\?|$)/)
+    const listViewArtifact = page.getByRole('heading', { level: 1, name: 'Usuarios' })
     await expect(listViewArtifact).toBeVisible()
   })
 

@@ -1,4 +1,9 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, GlobalAfterChangeHook } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  GlobalAfterChangeHook,
+} from 'payload'
+import { after } from 'next/server'
 
 // Regenera el sitio público al guardar en el panel. Las páginas cruzan datos (el home
 // muestra obras, acervos y curadurías; Investigación usa obras y acervos), así que se
@@ -19,17 +24,28 @@ export async function revalidarSitio() {
   }
 }
 
-export const revalidarAlGuardar: CollectionAfterChangeHook = async ({ doc }) => {
+async function revalidarEscritura() {
   await revalidarSitio()
+  // afterChange aún corre dentro de la transacción. Invalidar otra vez después
+  // de responder evita conservar una lectura del estado previo al commit.
+  try {
+    after(revalidarSitio)
+  } catch {
+    // Los importadores llaman a /api/revalidar una vez confirmadas sus escrituras.
+  }
+}
+
+export const revalidarAlGuardar: CollectionAfterChangeHook = async ({ doc }) => {
+  await revalidarEscritura()
   return doc
 }
 
 export const revalidarAlBorrar: CollectionAfterDeleteHook = async ({ doc }) => {
-  await revalidarSitio()
+  await revalidarEscritura()
   return doc
 }
 
 export const revalidarGlobal: GlobalAfterChangeHook = async ({ doc }) => {
-  await revalidarSitio()
+  await revalidarEscritura()
   return doc
 }
